@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import sleep
 
 import matplotlib
 matplotlib.use("Agg")
@@ -22,6 +23,38 @@ def require(condition, message):
     if not condition:
         raise ValueError(message)
 
+
+
+def _publish_validation_report(stage, destination):
+    """Publish a staged report with bounded Windows lock retries."""
+
+    delays = (0.10, 0.20, 0.40, 0.80)
+
+    for attempt in range(len(delays) + 1):
+        try:
+            stage.rename(destination)
+            return
+
+        except PermissionError as error:
+            winerror = getattr(error, "winerror", None)
+
+            if (
+                winerror not in (5, 32)
+                or destination.exists()
+                or not stage.is_dir()
+                or attempt == len(delays)
+            ):
+                raise
+
+            logger.warning(
+                "Transient report rename denial "
+                "(WinError %s); retry %s/%s",
+                winerror,
+                attempt + 1,
+                len(delays),
+            )
+
+            sleep(delays[attempt])
 
 class DataValidation:
     """Validate tiles and generate reproducible quality reports."""
@@ -395,7 +428,7 @@ class DataValidation:
 
                 self.plot_reports(stage, hist, coverage)
 
-                stage.rename(report_dir)
+                _publish_validation_report(stage, report_dir)
 
             logger.info(
                 "Total tiles: %s | Eligible: %s | Empty: %s",
