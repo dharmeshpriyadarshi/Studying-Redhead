@@ -149,3 +149,24 @@ Future API revisions may serve validated terrain tiles,
 scientific provenance, and independently evaluated
 
 anomaly layers after the research pipeline is ready.
+
+## CTX footprint integrity audit
+
+GET /api/v1/audits/ctx_footprint
+
+Returns the previously generated, local CTX footprint
+integrity report from:
+
+artifacts/ctx_ode/ctx_footprint_audit.json
+
+This identifier is explicitly allowlisted.
+
+The endpoint does not download NASA files, run
+geospatial processing, or generate missing reports.
+
+A missing report returns HTTP 404.
+
+Footprint geometry integrity does not establish
+scientific image registration.
+
+Scientific processing approval remains false.

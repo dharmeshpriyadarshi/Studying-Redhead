@@ -218,3 +218,40 @@ def test_mutation_endpoint_not_available(client):
     )
 
     assert response.status_code == 405
+
+
+
+def test_footprint_audit_available(client, api_root):
+    write_audit(
+        api_root,
+        "ctx_footprint",
+        {
+            "audit_kind": "ctx_footprint_integrity",
+            "ode_polygon_integrity_passed": True,
+            "image_georegistration_verified": False,
+            "ctx_mola_alignment_verified": False,
+            "scientific_processing_approved": False,
+        },
+    )
+
+    response = client.get(
+        "/api/v1/audits/ctx_footprint"
+    )
+
+    assert response.status_code == 200
+    payload = response.json()
+
+    assert payload["audit_id"] == "ctx_footprint"
+    assert payload["scientific_processing_approved"] is False
+    assert (
+        payload["data"]["image_georegistration_verified"]
+        is False
+    )
+
+
+def test_footprint_audit_missing_returns_404(client):
+    response = client.get(
+        "/api/v1/audits/ctx_footprint"
+    )
+
+    assert response.status_code == 404
