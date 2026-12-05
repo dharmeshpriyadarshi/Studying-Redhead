@@ -26,6 +26,9 @@ AUDIT_FILES = {
     "ctx_footprint": Path(
         "artifacts/ctx_ode/ctx_footprint_audit.json"
     ),
+    "ctx_pds3_label": Path(
+        "artifacts/ctx_ode/ctx_pds3_label_audit.json"
+    ),
 }
 
 MAX_AUDIT_BYTES = 1_000_000

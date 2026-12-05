@@ -255,3 +255,68 @@ def test_footprint_audit_missing_returns_404(client):
     )
 
     assert response.status_code == 404
+
+def test_pds3_label_audit_available(client, api_root):
+    write_audit(
+        api_root,
+        "ctx_pds3_label",
+        {
+            "audit_kind": "ctx_pds3_label_provenance",
+            "products_checked": 3,
+            "label_metadata_integrity_passed": True,
+            "quality_warning_products": [
+                "P02_001754_2021_XI_22N281W",
+            ],
+            "all_products_data_quality_ok": False,
+            "image_georegistration_verified": False,
+            "ctx_mola_alignment_verified": False,
+            "scientific_processing_approved": False,
+        },
+    )
+
+    response = client.get(
+        "/api/v1/audits/ctx_pds3_label"
+    )
+
+    assert response.status_code == 200
+
+    payload = response.json()
+
+    assert payload["audit_id"] == "ctx_pds3_label"
+    assert payload["scientific_processing_approved"] is False
+
+    data = payload["data"]
+
+    assert data["products_checked"] == 3
+    assert data["label_metadata_integrity_passed"] is True
+    assert data["all_products_data_quality_ok"] is False
+    assert data["quality_warning_products"] == [
+        "P02_001754_2021_XI_22N281W"
+    ]
+    assert data["image_georegistration_verified"] is False
+    assert data["ctx_mola_alignment_verified"] is False
+
+
+def test_pds3_label_audit_missing_returns_404(client):
+    response = client.get(
+        "/api/v1/audits/ctx_pds3_label"
+    )
+
+    assert response.status_code == 404
+
+
+def test_pds3_label_audit_rejects_approval(client, api_root):
+    write_audit(
+        api_root,
+        "ctx_pds3_label",
+        {
+            "audit_kind": "ctx_pds3_label_provenance",
+            "scientific_processing_approved": True,
+        },
+    )
+
+    response = client.get(
+        "/api/v1/audits/ctx_pds3_label"
+    )
+
+    assert response.status_code == 503

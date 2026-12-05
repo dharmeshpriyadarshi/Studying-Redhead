@@ -170,3 +170,43 @@ Footprint geometry integrity does not establish
 scientific image registration.
 
 Scientific processing approval remains false.
+
+## CTX PDS3 attached-label provenance audit
+
+GET /api/v1/audits/ctx_pds3_label
+
+Returns the previously generated offline report at:
+
+artifacts/ctx_ode/ctx_pds3_label_audit.json
+
+Generate the report locally using:
+
+python -m src.pipeline.ctx_pds3_label_audit
+
+The audit reads the three previously acquired attached PDS3
+labels and the saved NASA ODE discovery snapshot. It checks
+pinned label hashes, PDS3 record layout, product identifiers,
+acquisition timing, image dimensions, and archived quality
+flags.
+
+Archived quality results:
+- P02_001754_2021_XI_22N281W: ERROR
+- P03_002176_2024_XI_22N283W: OK
+- T01_000883_2006_XI_20N281W: OK
+
+A successful metadata-integrity audit does not mean all
+observations have acceptable image quality.
+
+The prior HTTP IMG sizes were observed during bounded range
+requests. This audit checks the recorded sizes against the
+attached-label layouts; it does not independently re-download
+or verify the complete IMG file contents.
+
+The API reads the existing report without regenerating or
+revalidating it. Missing reports return HTTP 404. Invalid
+scientific approval states are rejected.
+
+No full IMG rasters are downloaded by the audit or API.
+
+Image calibration, geometric registration, CTX-MOLA alignment,
+and scientific processing approval remain unverified.

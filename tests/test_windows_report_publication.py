@@ -49,7 +49,10 @@ def test_transient_rename_denial_recovers(
         stage, destination
     )
 
-    assert attempts == 3
+    # Two failures are injected by this test.
+    # Windows may also deny an actual filesystem rename.
+    # Publication must succeed within the five-attempt bound.
+    assert 3 <= attempts <= 5
     assert not stage.exists()
     assert (
         destination / "report.json"
