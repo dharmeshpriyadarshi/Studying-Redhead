@@ -1,0 +1,220 @@
+
+"""Offline HTTP regression tests for the research metadata API."""
+
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from src.api.app import (
+    AUDIT_FILES,
+    MAX_AUDIT_BYTES,
+    create_app,
+)
+
+
+@pytest.fixture
+def api_root(tmp_path):
+    source = (
+        Path(__file__).resolve().parents[1]
+        / "configs"
+        / "planetary_sources.yaml"
+    )
+
+    destination = (
+        tmp_path / "configs" / "planetary_sources.yaml"
+    )
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, destination)
+
+    return tmp_path
+
+
+@pytest.fixture
+def client(api_root):
+    with TestClient(create_app(api_root)) as test_client:
+        yield test_client
+
+
+def write_audit(root, audit_id, payload):
+    path = root / AUDIT_FILES[audit_id]
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    path.write_text(
+        json.dumps(payload),
+        encoding="utf-8",
+    )
+
+    return path
+
+
+def test_health(client):
+    response = client.get("/api/v1/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_capabilities(client):
+    response = client.get("/api/v1/capabilities")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["research_target"] == "Mars"
+    assert data["scientific_processing_approved"] is False
+    assert "anomaly_detection_inference" in data["not_available"]
+
+
+def test_source_catalog(client):
+    response = client.get("/api/v1/sources")
+
+    assert response.status_code == 200
+
+    payload = response.json()
+
+    assert payload["scientific_processing_approved"] is False
+    assert len(payload["records"]) == 2
+
+    assert {
+        record["instrument"]
+        for record in payload["records"]
+    } == {"CTX", "MOLA"}
+
+    assert all(
+        record["status"] == "source_candidate"
+        for record in payload["records"]
+    )
+
+
+def test_sources_are_deterministic(client):
+    first = client.get("/api/v1/sources").json()
+    second = client.get("/api/v1/sources").json()
+
+    assert first == second
+
+
+def test_missing_catalog_returns_503(client, api_root):
+    path = api_root / "configs" / "planetary_sources.yaml"
+    path.unlink()
+
+    assert client.get("/api/v1/sources").status_code == 503
+
+
+def test_unknown_audit_returns_404(client):
+    assert client.get(
+        "/api/v1/audits/not_allowed"
+    ).status_code == 404
+
+
+def test_missing_audit_returns_404(client):
+    assert client.get(
+        "/api/v1/audits/ctx_discovery"
+    ).status_code == 404
+
+
+def test_ctx_audit(client, api_root):
+    write_audit(
+        api_root,
+        "ctx_discovery",
+        {
+            "returned_products": 3,
+            "scientific_processing_approved": False,
+        },
+    )
+
+    response = client.get(
+        "/api/v1/audits/ctx_discovery"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["data"]["returned_products"] == 3
+
+
+def test_mola_nested_review_status(client, api_root):
+    write_audit(
+        api_root,
+        "mola_scientific",
+        {
+            "review": {
+                "scientific_processing_approved": False,
+            }
+        },
+    )
+
+    response = client.get(
+        "/api/v1/audits/mola_scientific"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["scientific_processing_approved"] is False
+
+
+@pytest.mark.parametrize("payload", [
+    {"scientific_processing_approved": True},
+    {"returned_products": 3},
+    {"scientific_processing_approved": "false"},
+    {
+        "scientific_processing_approved": False,
+        "review": {
+            "scientific_processing_approved": True,
+        },
+    },
+])
+def test_invalid_approval_states_rejected(
+    client, api_root, payload
+):
+    write_audit(api_root, "ctx_discovery", payload)
+
+    response = client.get(
+        "/api/v1/audits/ctx_discovery"
+    )
+
+    assert response.status_code == 503
+
+
+def test_invalid_json_rejected(client, api_root):
+    path = write_audit(
+        api_root,
+        "ctx_discovery",
+        {"scientific_processing_approved": False},
+    )
+
+    path.write_text("{broken", encoding="utf-8")
+
+    response = client.get(
+        "/api/v1/audits/ctx_discovery"
+    )
+
+    assert response.status_code == 503
+
+
+def test_oversized_audit_rejected(client, api_root):
+    path = write_audit(
+        api_root,
+        "ctx_discovery",
+        {"scientific_processing_approved": False},
+    )
+
+    path.write_bytes(
+        b"x" * (MAX_AUDIT_BYTES + 1)
+    )
+
+    response = client.get(
+        "/api/v1/audits/ctx_discovery"
+    )
+
+    assert response.status_code == 503
+
+
+def test_mutation_endpoint_not_available(client):
+    response = client.post(
+        "/api/v1/sources",
+        json={"records": []},
+    )
+
+    assert response.status_code == 405
