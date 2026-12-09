@@ -210,3 +210,49 @@ No full IMG rasters are downloaded by the audit or API.
 
 Image calibration, geometric registration, CTX-MOLA alignment,
 and scientific processing approval remain unverified.
+
+## CTX observation screening and reconciliation
+
+Additional allowlisted read-only audit identifiers:
+
+- ctx_observation_screen
+- ctx_cross_audit
+
+Endpoints:
+
+GET /api/v1/audits/ctx_observation_screen
+
+GET /api/v1/audits/ctx_cross_audit
+
+The screening report is generated offline using:
+
+python -m src.pipeline.ctx_observation_screen
+
+The cross-audit report is generated offline using:
+
+python -m src.pipeline.ctx_cross_audit
+
+The API returns existing local JSON reports. It does
+not create them, rerun validation, contact NASA, or
+verify that an existing report is current.
+
+Missing reports return HTTP 404.
+
+The shared audit handler rejects absent or invalid
+top-level scientific-processing approval states.
+
+The returned observations retain these dispositions:
+
+- P02: hold for archived quality investigation.
+- P03: candidate for geometric investigation.
+- T01: candidate for geometric investigation.
+
+A geometry-review candidate is not an approved
+scientific processing product.
+
+Neither endpoint provides calibrated image pixels,
+verified georegistration, CTX-MOLA alignment,
+or scientifically certified planetary terrain.
+
+See docs/research/ctx_quality_screening_reconciliation.md
+for research methods and limitations.

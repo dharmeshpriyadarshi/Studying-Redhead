@@ -29,6 +29,12 @@ AUDIT_FILES = {
     "ctx_pds3_label": Path(
         "artifacts/ctx_ode/ctx_pds3_label_audit.json"
     ),
+    "ctx_observation_screen": Path(
+        "artifacts/ctx_ode/ctx_observation_screen.json"
+    ),
+    "ctx_cross_audit": Path(
+        "artifacts/ctx_ode/ctx_cross_audit.json"
+    ),
 }
 
 MAX_AUDIT_BYTES = 1_000_000

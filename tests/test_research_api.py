@@ -320,3 +320,118 @@ def test_pds3_label_audit_rejects_approval(client, api_root):
     )
 
     assert response.status_code == 503
+
+NEW_CTX_AUDITS = [
+    (
+        "ctx_observation_screen",
+        "ctx_observation_quality_screen",
+    ),
+    (
+        "ctx_cross_audit",
+        "ctx_cross_audit_consistency",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("audit_id", "kind"), NEW_CTX_AUDITS
+)
+def test_additional_ctx_audit_available(
+    client, api_root, audit_id, kind
+):
+    payload = {
+        "audit_kind": kind,
+        "products_checked": 3,
+        "quality_hold_product_ids": [
+            "P02_001754_2021_XI_22N281W"
+        ],
+        "geometry_review_candidate_ids": [
+            "P03_002176_2024_XI_22N283W",
+            "T01_000883_2006_XI_20N281W",
+        ],
+        "image_georegistration_verified": False,
+        "ctx_mola_alignment_verified": False,
+        "scientific_processing_approved": False,
+    }
+
+    if audit_id == "ctx_cross_audit":
+        payload["cross_audit_integrity_passed"] = True
+    else:
+        payload["quality_screening_complete"] = True
+
+    write_audit(api_root, audit_id, payload)
+
+    response = client.get(
+        f"/api/v1/audits/{audit_id}"
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    assert result["audit_id"] == audit_id
+    assert result["scientific_processing_approved"] is False
+    assert result["data"]["audit_kind"] == kind
+    assert result["data"]["products_checked"] == 3
+    assert result["data"]["quality_hold_product_ids"] == [
+        "P02_001754_2021_XI_22N281W"
+    ]
+    assert result["data"]["image_georegistration_verified"] is False
+    assert result["data"]["ctx_mola_alignment_verified"] is False
+
+
+@pytest.mark.parametrize(
+    ("audit_id", "kind"), NEW_CTX_AUDITS
+)
+def test_additional_ctx_audit_missing(
+    client, audit_id, kind
+):
+    response = client.get(
+        f"/api/v1/audits/{audit_id}"
+    )
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("audit_id", "kind"), NEW_CTX_AUDITS
+)
+def test_additional_ctx_audit_rejects_approval(
+    client, api_root, audit_id, kind
+):
+    write_audit(
+        api_root,
+        audit_id,
+        {
+            "audit_kind": kind,
+            "scientific_processing_approved": True,
+        },
+    )
+
+    response = client.get(
+        f"/api/v1/audits/{audit_id}"
+    )
+
+    assert response.status_code == 503
+
+
+@pytest.mark.parametrize(
+    ("audit_id", "kind"), NEW_CTX_AUDITS
+)
+def test_additional_ctx_audit_requires_approval_flag(
+    client, api_root, audit_id, kind
+):
+    write_audit(
+        api_root,
+        audit_id,
+        {
+            "audit_kind": kind,
+            "products_checked": 3,
+        },
+    )
+
+    response = client.get(
+        f"/api/v1/audits/{audit_id}"
+    )
+
+    assert response.status_code == 503
