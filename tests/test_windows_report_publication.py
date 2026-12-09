@@ -17,46 +17,47 @@ def windows_access_denied(code=5):
 def test_transient_rename_denial_recovers(
     tmp_path, monkeypatch
 ):
+    """Verify bounded retries without real filesystem rename timing."""
+
     stage = tmp_path / "stage"
     destination = tmp_path / "published"
     stage.mkdir()
-    (stage / "report.json").write_text(
-        "verified", encoding="utf-8"
-    )
 
-    original_rename = Path.rename
     attempts = 0
+    delays = []
 
-    def temporarily_locked(self, target):
+    def controlled_rename(self, target):
         nonlocal attempts
 
-        if self == stage:
-            attempts += 1
+        assert self == stage
+        assert Path(target) == destination
 
-            if attempts <= 2:
-                raise windows_access_denied()
+        attempts += 1
 
-        return original_rename(self, target)
+        if attempts <= 2:
+            raise windows_access_denied()
+
+        return destination
 
     monkeypatch.setattr(
-        Path, "rename", temporarily_locked
+        Path, "rename", controlled_rename
     )
+
     monkeypatch.setattr(
-        validation, "sleep", lambda delay: None
+        validation, "sleep", delays.append
     )
 
     validation._publish_validation_report(
         stage, destination
     )
 
-    # Two failures are injected by this test.
-    # Windows may also deny an actual filesystem rename.
-    # Publication must succeed within the five-attempt bound.
-    assert 3 <= attempts <= 5
-    assert not stage.exists()
-    assert (
-        destination / "report.json"
-    ).read_text(encoding="utf-8") == "verified"
+    assert attempts == 3
+    assert delays == [0.10, 0.20]
+
+    # The rename is deliberately simulated here.
+    # Real publication is exercised by integration tests.
+    assert stage.exists()
+    assert not destination.exists()
 
 
 def test_permanent_rename_denial_propagates(
