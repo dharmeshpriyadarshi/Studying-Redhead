@@ -7,3 +7,4 @@ requests==2.32.5
 matplotlib==3.11.2
 fastapi==0.165.0
 uvicorn==0.54.0
+spiceypy==8.4.0
