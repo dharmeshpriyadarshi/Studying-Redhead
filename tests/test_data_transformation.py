@@ -58,3 +58,68 @@ def test_invalid_tile_size(size):
 def test_reject_non_uint8():
     with pytest.raises(ValueError, match="uint8"):
         DataTransformation(16).normalize_tile(np.ma.array([1], dtype=np.float32))
+
+def test_rename_directory_with_retry_recovers_from_transient_permission_error(
+    tmp_path, monkeypatch
+):
+    from pathlib import Path
+    from src.pipeline import data_transformation
+
+    src = tmp_path / "staging"
+    src.mkdir()
+    (src / "tile.tif").write_bytes(b"ok")
+    dst = tmp_path / "output"
+
+    real_rename = Path.rename
+    attempts = {"count": 0}
+    delays = []
+
+    def flaky_rename(self, target):
+        attempts["count"] += 1
+        if attempts["count"] <= 2:
+            raise PermissionError("transient lock")
+        return real_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", flaky_rename)
+    monkeypatch.setattr(data_transformation.time, "sleep", delays.append)
+
+    data_transformation._rename_directory_with_retry(
+        src, dst, max_attempts=5, base_delay_s=0.05
+    )
+
+    assert attempts["count"] == 3
+    assert delays == [0.05, 0.1]
+    assert dst.is_dir()
+    assert (dst / "tile.tif").read_bytes() == b"ok"
+    assert not src.exists()
+
+
+def test_rename_directory_with_retry_raises_after_exhausting_attempts(
+    tmp_path, monkeypatch
+):
+    from pathlib import Path
+    from src.pipeline import data_transformation
+
+    src = tmp_path / "staging"
+    src.mkdir()
+    dst = tmp_path / "output"
+
+    attempts = {"count": 0}
+    delays = []
+
+    def always_locked(self, target):
+        attempts["count"] += 1
+        raise PermissionError("persistent lock")
+
+    monkeypatch.setattr(Path, "rename", always_locked)
+    monkeypatch.setattr(data_transformation.time, "sleep", delays.append)
+
+    with pytest.raises(PermissionError, match="persistent lock"):
+        data_transformation._rename_directory_with_retry(
+            src, dst, max_attempts=3, base_delay_s=0.01
+        )
+
+    assert attempts["count"] == 3
+    assert delays == [0.01, 0.02]
+    assert src.is_dir()
+    assert not dst.exists()

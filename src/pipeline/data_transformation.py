@@ -1,5 +1,6 @@
 
 import csv
+import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -10,6 +11,28 @@ from rasterio.windows import Window
 from src.logger import logger
 from src.exception import CustomException
 from src.utils.common import resolve_path, read_yaml
+
+
+RENAME_MAX_ATTEMPTS = 10
+RENAME_RETRY_DELAY_S = 0.05
+
+
+def _rename_directory_with_retry(
+    source: Path,
+    target: Path,
+    *,
+    max_attempts: int = RENAME_MAX_ATTEMPTS,
+    base_delay_s: float = RENAME_RETRY_DELAY_S,
+) -> None:
+    """Rename a staged directory, retrying transient Windows file locks."""
+
+    for attempt in range(1, max_attempts):
+        try:
+            source.rename(target)
+            return
+        except PermissionError:
+            time.sleep(base_delay_s * attempt)
+    source.rename(target)
 
 
 class DataTransformation:
@@ -242,7 +265,7 @@ class DataTransformation:
                                     valid_fraction * 100
                                 )
 
-                staging_dir.rename(output_dir)
+                _rename_directory_with_retry(staging_dir, output_dir)
 
             logger.info("Total tiles generated: %s", tile_count)
 
