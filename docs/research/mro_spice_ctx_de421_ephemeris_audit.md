@@ -35,7 +35,7 @@ or `c0a.dbf` illumination residuals.
   - SPK body IDs (`spkobj`): `[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 199, 299, 301, 399, 499]`
   - Inspected DAF segments: `4 -> 0` (frame `1`, type `2`), `10 -> 0` (frame `1`, type `2`), `499 -> 4` (frame `1`, type `2`); coverage `[-3169195200.0, 1696852800.0]` s (covers T01)
 - **`pck00008.tpc`**: `112892` bytes, local SHA-256 `2e47f98fbe0d82804ee642e0792bd58e6e30fae4649b7ef26601fc1c3732cc2b`
-- Remaining 6 baseline kernels: Commit 28 verified local kernel inventory (`naif0008.tls`, `MRO_SCLKSCET.00018.65536.tsc`, `mro_v10.tf`, `mro_ctx_v11.ti`, `mro_sc_psp_061003_061009.bc`, `mro_psp1.bsp`)
+- Remaining 6 baseline kernels: Commit 28 verified local kernel inventory (`naif0012.tls`, `mro_sclkscet_00094_65536.tsc`, `mro_v16.tf`, `mro_ctx_v11.ti`, `mro_sc_psp_061003_061009.bc`, `mro_psp1.bsp`)
 
 ## 3. Implementation and test artifacts
 
