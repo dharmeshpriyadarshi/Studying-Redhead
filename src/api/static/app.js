@@ -1,0 +1,968 @@
+(() => {
+  "use strict";
+
+  const PAIR_DEFS = {
+    brightness_hillshade: {
+      baseKey: "mola_hillshade",
+      overlayKey: "ctx_brightness",
+      baseLabel: "MOLA hillshade (simulated sun)",
+      overlayLabel: "CTX brightness preview",
+      surfaceHint: "brightness_vs_hillshade",
+    },
+    edge_slope: {
+      baseKey: "mola_edge",
+      overlayKey: "ctx_edge",
+      baseLabel: "MOLA slope gradient",
+      overlayLabel: "CTX edge gradient",
+      surfaceHint: "edge_vs_slope",
+    },
+    brightness_elevation: {
+      baseKey: "mola_elevation",
+      overlayKey: "ctx_brightness",
+      baseLabel: "MOLA radius relief (hypsometric)",
+      overlayLabel: "CTX brightness preview",
+      surfaceHint: "brightness_vs_hillshade",
+    },
+    single_ctx: {
+      baseKey: "ctx_brightness",
+      overlayKey: null,
+      baseLabel: "CTX brightness preview (shifted)",
+      overlayLabel: "None (single layer)",
+      surfaceHint: "brightness_vs_hillshade",
+    },
+    single_hillshade: {
+      baseKey: "mola_hillshade",
+      overlayKey: null,
+      baseLabel: "MOLA hillshade",
+      overlayLabel: "None (single layer)",
+      surfaceHint: "brightness_vs_hillshade",
+    },
+    single_elevation: {
+      baseKey: "mola_elevation",
+      overlayKey: null,
+      baseLabel: "MOLA radius relief (hypsometric)",
+      overlayLabel: "None (single layer)",
+      surfaceHint: "brightness_vs_hillshade",
+    },
+  };
+
+  const state = {
+    data: null,
+    rows: 0,
+    cols: 0,
+    layersRaw: {},
+    layerCanvases: {},
+    mode: "swipe",
+    pair: "brightness_hillshade",
+    surface: "brightness_vs_hillshade",
+    dx: 0,
+    dy: 0,
+    swipePos: 0.5,
+    blendOpacity: 0.55,
+    discrete: true,
+    showBounds: false,
+    flipShowBase: false,
+    cursorCell: null,
+    draggingSwipe: false,
+    draggingHeatmap: false,
+  };
+
+  const els = {};
+
+  function cacheEls() {
+    const ids = [
+      "header-product-id", "header-subtitle", "global-alignment-badge",
+      "btn-reload", "state-loading", "state-error", "error-message", "btn-retry",
+      "state-empty", "btn-empty-reload", "workbench-content",
+      "select-pair", "btn-resample", "btn-grid-overlay",
+      "layer-label-left", "layer-label-right",
+      "viewport-frame", "comparison-canvas", "swipe-handle",
+      "mode-control-swipe", "mode-control-blend", "mode-control-flip",
+      "range-swipe", "val-swipe", "range-blend", "val-blend",
+      "btn-flip-layer", "val-flip-state",
+      "preset-zero", "preset-brightness", "preset-edge",
+      "tel-latlon", "tel-rc", "tel-radius", "tel-dn", "tel-shift", "tel-corr",
+      "heatmap-canvas", "hm-min", "hm-max", "hm-readout",
+      "tbody-surface-summary", "tbody-orientation", "kv-terrain",
+      "ledger-summary", "ledger-list", "btn-approve", "approve-guard-reason",
+      "api-status-line", "context-summary-text", "kv-reference",
+      "capabilities-body", "sources-body",
+      "select-audit-id", "btn-fetch-audit", "audit-json-view",
+    ];
+    for (const id of ids) {
+      els[id] = document.getElementById(id);
+    }
+  }
+
+  function decodeBase64Bytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) {
+      out[i] = bin.charCodeAt(i);
+    }
+    return out;
+  }
+
+  function colorElevation(v) {
+    const t = v / 255;
+    const stops = [
+      [0.0, [26, 40, 56]],
+      [0.33, [64, 78, 76]],
+      [0.65, [138, 108, 78]],
+      [1.0, [218, 198, 174]],
+    ];
+    for (let i = 0; i < stops.length - 1; i += 1) {
+      const [p0, c0] = stops[i];
+      const [p1, c1] = stops[i + 1];
+      if (t >= p0 && t <= p1) {
+        const u = (t - p0) / (p1 - p0);
+        return [
+          Math.round(c0[0] + (c1[0] - c0[0]) * u),
+          Math.round(c0[1] + (c1[1] - c0[1]) * u),
+          Math.round(c0[2] + (c1[2] - c0[2]) * u),
+        ];
+      }
+    }
+    return [218, 198, 174];
+  }
+
+  function buildLayerCanvas(key, bytes, rows, cols) {
+    const c = document.createElement("canvas");
+    c.width = cols;
+    c.height = rows;
+    const ctx = c.getContext("2d");
+    const img = ctx.createImageData(cols, rows);
+    const d = img.data;
+
+    for (let r = 0; r < rows; r += 1) {
+      const cy = rows - 1 - r;
+      for (let col = 0; col < cols; col += 1) {
+        const val = bytes[r * cols + col];
+        const p = (cy * cols + col) * 4;
+        if (key === "mola_elevation") {
+          const [rr, gg, bb] = colorElevation(val);
+          d[p] = rr;
+          d[p + 1] = gg;
+          d[p + 2] = bb;
+        } else if (key === "ctx_edge" || key === "mola_edge") {
+          d[p] = Math.min(255, Math.round(val * 1.05));
+          d[p + 1] = Math.round(val * 0.96);
+          d[p + 2] = Math.round(val * 0.88);
+        } else {
+          d[p] = val;
+          d[p + 1] = val;
+          d[p + 2] = val;
+        }
+        d[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  function heatmapColor(val, domainAbs) {
+    const clamped = Math.max(-domainAbs, Math.min(domainAbs, val));
+    const norm = clamped / domainAbs;
+    const base = [26, 32, 38];
+    if (norm < 0) {
+      const u = -norm;
+      const target = [59, 99, 137];
+      return `rgb(${Math.round(base[0] + (target[0] - base[0]) * u)}, ${Math.round(base[1] + (target[1] - base[1]) * u)}, ${Math.round(base[2] + (target[2] - base[2]) * u)})`;
+    }
+    if (norm < 0.65) {
+      const u = norm / 0.65;
+      const mid = [217, 119, 54];
+      return `rgb(${Math.round(base[0] + (mid[0] - base[0]) * u)}, ${Math.round(base[1] + (mid[1] - base[1]) * u)}, ${Math.round(base[2] + (mid[2] - base[2]) * u)})`;
+    }
+    const u = (norm - 0.65) / 0.35;
+    const mid = [217, 119, 54];
+    const peak = [240, 163, 94];
+    return `rgb(${Math.round(mid[0] + (peak[0] - mid[0]) * u)}, ${Math.round(mid[1] + (peak[1] - mid[1]) * u)}, ${Math.round(mid[2] + (peak[2] - mid[2]) * u)})`;
+  }
+
+  function setScreenState(view, message) {
+    els["state-loading"].hidden = view !== "loading";
+    els["state-error"].hidden = view !== "error";
+    els["state-empty"].hidden = view !== "empty";
+    els["workbench-content"].hidden = view !== "ready";
+    if (view === "error" && message) {
+      els["error-message"].textContent = message;
+    }
+  }
+
+  function fmtSigned(v, digits = 4) {
+    if (typeof v !== "number" || Number.isNaN(v)) return "--";
+    return `${v >= 0 ? "+" : ""}${v.toFixed(digits)}`;
+  }
+
+  function getActiveSurfaceObj() {
+    return state.data.correlations[state.surface];
+  }
+
+  function getCorrAt(surfaceObj, dy, dx) {
+    const idxY = surfaceObj.shifts.indexOf(dy);
+    const idxX = surfaceObj.shifts.indexOf(dx);
+    if (idxY < 0 || idxX < 0) return null;
+    return surfaceObj.grid[idxY][idxX];
+  }
+
+  function clampShift(val) {
+    const maxS = getActiveSurfaceObj().max_shift_px;
+    return Math.max(-maxS, Math.min(maxS, val));
+  }
+
+  function setShift(dy, dx) {
+    state.dy = clampShift(dy);
+    state.dx = clampShift(dx);
+    updateTelemetry();
+    renderComparison();
+    renderHeatmap();
+  }
+
+  function renderComparison() {
+    if (!state.data) return;
+    const def = PAIR_DEFS[state.pair];
+    const isSide = state.mode === "side";
+    const isSingle = def.overlayKey === null;
+
+    const frame = els["viewport-frame"];
+    const canvas = els["comparison-canvas"];
+    const frameWidth = Math.max(260, frame.clientWidth || 640);
+    const aspectSingle = state.cols / state.rows;
+
+    const targetW = frameWidth;
+    let targetH = isSide
+      ? Math.round((frameWidth / 2) / aspectSingle)
+      : Math.round(frameWidth / aspectSingle);
+    if (!isSide && targetH > 620) {
+      targetH = 620;
+    }
+
+    const dpr = window.devicePixelRatio || 1;
+    canvas.style.width = `${targetW}px`;
+    canvas.style.height = `${targetH}px`;
+    canvas.width = Math.round(targetW * dpr);
+    canvas.height = Math.round(targetH * dpr);
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#0a0d0f";
+    ctx.fillRect(0, 0, targetW, targetH);
+
+    // Matches Python _shift_surface: src[r, c] vs dst[r - dy, c - dx]
+    const shiftColPx = -state.dx;
+    const shiftRowPx = state.dy;
+
+    const drawRasterBox = (boxX, boxY, boxW, boxH, layerKey, applyShift, alpha = 1) => {
+      const src = state.layerCanvases[layerKey];
+      if (!src) return;
+      const cellW = boxW / state.cols;
+      const cellH = boxH / state.rows;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(boxX, boxY, boxW, boxH);
+      ctx.clip();
+      ctx.globalAlpha = alpha;
+      ctx.imageSmoothingEnabled = !state.discrete;
+      ctx.imageSmoothingQuality = "medium";
+      const ox = applyShift ? shiftColPx * cellW : 0;
+      const oy = applyShift ? shiftRowPx * cellH : 0;
+      ctx.drawImage(src, boxX + ox, boxY + oy, boxW, boxH);
+      ctx.restore();
+    };
+
+    const drawOverlayHelpers = (boxX, boxY, boxW, boxH, showShiftedFrame) => {
+      const cellW = boxW / state.cols;
+      const cellH = boxH / state.rows;
+
+      if (state.showBounds) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(230, 235, 240, 0.16)";
+        ctx.lineWidth = 1;
+        for (let g = 1; g < 4; g += 1) {
+          const gx = Math.round(boxX + (boxW * g) / 4) + 0.5;
+          const gy = Math.round(boxY + (boxH * g) / 4) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(gx, boxY);
+          ctx.lineTo(gx, boxY + boxH);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(boxX, gy);
+          ctx.lineTo(boxX + boxW, gy);
+          ctx.stroke();
+        }
+        if (showShiftedFrame && (state.dx !== 0 || state.dy !== 0)) {
+          ctx.strokeStyle = "#d97736";
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.5;
+          const ox = shiftColPx * cellW;
+          const oy = shiftRowPx * cellH;
+          ctx.strokeRect(boxX + ox + 0.5, boxY + oy + 0.5, boxW - 1, boxH - 1);
+        }
+        ctx.restore();
+      }
+
+      const barPx = 10 * cellW;
+      const km = (10 * state.data.grid_dimensions.mola_scale_km_per_px).toFixed(1);
+      const bx = boxX + 12;
+      const by = boxY + boxH - 14;
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 13, 15, 0.72)";
+      ctx.fillRect(bx - 4, by - 14, Math.max(barPx + 8, 86), 22);
+      ctx.strokeStyle = "#e6ebf0";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx + barPx, by);
+      ctx.stroke();
+      ctx.fillStyle = "#e6ebf0";
+      ctx.font = '10px ui-monospace, "Cascadia Mono", Consolas, monospace';
+      ctx.fillText(`~${km} km (10 px)`, bx, by - 4);
+      ctx.restore();
+    };
+
+    if (isSide && !isSingle) {
+      const gap = 4;
+      const halfW = (targetW - gap) / 2;
+      const imgW = Math.min(halfW, Math.round(targetH * aspectSingle));
+      const imgH = Math.round(imgW / aspectSingle);
+      const topY = Math.round((targetH - imgH) / 2);
+      const leftX = Math.round((halfW - imgW) / 2);
+      const rightX = Math.round(halfW + gap + (halfW - imgW) / 2);
+
+      drawRasterBox(leftX, topY, imgW, imgH, def.baseKey, false, 1);
+      drawRasterBox(rightX, topY, imgW, imgH, def.overlayKey, true, 1);
+      drawOverlayHelpers(leftX, topY, imgW, imgH, false);
+      drawOverlayHelpers(rightX, topY, imgW, imgH, true);
+
+      ctx.fillStyle = "#252d36";
+      ctx.fillRect(halfW, 0, gap, targetH);
+
+      state.drawBox = { x: leftX, y: topY, w: imgW, h: imgH, side: true, rightX };
+      els["swipe-handle"].hidden = true;
+    } else {
+      const imgW = Math.min(targetW, Math.round(targetH * aspectSingle));
+      const imgH = Math.round(imgW / aspectSingle);
+      const offX = Math.round((targetW - imgW) / 2);
+      const offY = Math.round((targetH - imgH) / 2);
+
+      if (isSingle) {
+        drawRasterBox(offX, offY, imgW, imgH, def.baseKey, def.baseKey === "ctx_brightness", 1);
+        drawOverlayHelpers(offX, offY, imgW, imgH, def.baseKey === "ctx_brightness");
+        els["swipe-handle"].hidden = true;
+      } else if (state.mode === "swipe") {
+        drawRasterBox(offX, offY, imgW, imgH, def.baseKey, false, 1);
+        const splitX = offX + Math.round(imgW * state.swipePos);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(offX, offY, splitX - offX, imgH);
+        ctx.clip();
+        drawRasterBox(offX, offY, imgW, imgH, def.overlayKey, true, 1);
+        ctx.restore();
+        drawOverlayHelpers(offX, offY, imgW, imgH, true);
+
+        els["swipe-handle"].hidden = false;
+        els["swipe-handle"].style.left = `${(splitX / targetW) * 100}%`;
+        els["swipe-handle"].style.top = `${offY}px`;
+        els["swipe-handle"].style.height = `${imgH}px`;
+        els["swipe-handle"].setAttribute("aria-valuenow", String(Math.round(state.swipePos * 100)));
+      } else if (state.mode === "blend") {
+        drawRasterBox(offX, offY, imgW, imgH, def.baseKey, false, 1);
+        drawRasterBox(offX, offY, imgW, imgH, def.overlayKey, true, state.blendOpacity);
+        drawOverlayHelpers(offX, offY, imgW, imgH, true);
+        els["swipe-handle"].hidden = true;
+      } else {
+        const key = state.flipShowBase ? def.baseKey : def.overlayKey;
+        drawRasterBox(offX, offY, imgW, imgH, key, !state.flipShowBase, 1);
+        drawOverlayHelpers(offX, offY, imgW, imgH, !state.flipShowBase);
+        els["swipe-handle"].hidden = true;
+        els["val-flip-state"].textContent = state.flipShowBase
+          ? `Showing ${def.baseLabel}`
+          : `Showing ${def.overlayLabel}`;
+      }
+      state.drawBox = { x: offX, y: offY, w: imgW, h: imgH, side: false };
+    }
+
+    if (state.cursorCell && state.drawBox) {
+      const { row, col } = state.cursorCell;
+      const cellW = state.drawBox.w / state.cols;
+      const cellH = state.drawBox.h / state.rows;
+      const drawCross = (bx, by) => {
+        const cx = bx + (col + 0.5) * cellW;
+        const cy = by + (state.rows - 1 - row + 0.5) * cellH;
+        ctx.save();
+        ctx.strokeStyle = "rgba(240, 161, 106, 0.9)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bx, Math.round(cy) + 0.5);
+        ctx.lineTo(bx + state.drawBox.w, Math.round(cy) + 0.5);
+        ctx.moveTo(Math.round(cx) + 0.5, by);
+        ctx.lineTo(Math.round(cx) + 0.5, by + state.drawBox.h);
+        ctx.stroke();
+        ctx.restore();
+      };
+      drawCross(state.drawBox.x, state.drawBox.y);
+      if (state.drawBox.side) {
+        drawCross(state.drawBox.rightX, state.drawBox.y);
+      }
+    }
+
+    els["layer-label-left"].innerHTML = isSingle
+      ? `Single: <strong>${def.baseLabel}</strong>`
+      : `Left / Overlay: <strong>${def.overlayLabel}</strong>`;
+    els["layer-label-right"].innerHTML = isSingle
+      ? `Overlay: <strong>None</strong>`
+      : `Right / Base: <strong>${def.baseLabel}</strong>`;
+  }
+
+  function renderHeatmap(hoverCell = null) {
+    if (!state.data) return;
+    const surf = getActiveSurfaceObj();
+    const n = surf.shifts.length;
+    const canvas = els["heatmap-canvas"];
+    const size = Math.max(160, Math.min(240, canvas.parentElement.clientWidth || 240));
+    const dpr = window.devicePixelRatio || 1;
+    canvas.style.width = `${size}px`;
+    canvas.style.height = `${size}px`;
+    canvas.width = Math.round(size * dpr);
+    canvas.height = Math.round(size * dpr);
+
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    let maxAbs = 0.28;
+    for (const row of surf.grid) {
+      for (const v of row) {
+        const av = Math.abs(v);
+        if (av > maxAbs) maxAbs = av;
+      }
+    }
+    const domain = Math.ceil(maxAbs * 20) / 20;
+    els["hm-min"].textContent = `\u2212${domain.toFixed(2)}`;
+    els["hm-max"].textContent = `+${domain.toFixed(2)}`;
+
+    const cell = size / n;
+    for (let ry = 0; ry < n; ry += 1) {
+      for (let cx = 0; cx < n; cx += 1) {
+        ctx.fillStyle = heatmapColor(surf.grid[ry][cx], domain);
+        ctx.fillRect(cx * cell, ry * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+
+    const zeroIdx = surf.shifts.indexOf(0);
+    if (zeroIdx >= 0) {
+      ctx.strokeStyle = "rgba(230, 235, 240, 0.35)";
+      ctx.lineWidth = 1;
+      const zx = (zeroIdx + 0.5) * cell;
+      const zy = (zeroIdx + 0.5) * cell;
+      ctx.beginPath();
+      ctx.moveTo(zx, 0);
+      ctx.lineTo(zx, size);
+      ctx.moveTo(0, zy);
+      ctx.lineTo(size, zy);
+      ctx.stroke();
+    }
+
+    const pY = surf.shifts.indexOf(surf.best_shift.dy);
+    const pX = surf.shifts.indexOf(surf.best_shift.dx);
+    if (pY >= 0 && pX >= 0) {
+      ctx.strokeStyle = "#e6ebf0";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pX * cell + 1, pY * cell + 1, cell - 2, cell - 2);
+    }
+
+    const aY = surf.shifts.indexOf(state.dy);
+    const aX = surf.shifts.indexOf(state.dx);
+    if (aY >= 0 && aX >= 0) {
+      ctx.strokeStyle = "#0a0d0f";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(aX * cell + 0.5, aY * cell + 0.5, cell - 1, cell - 1);
+      ctx.strokeStyle = "#f0a16a";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(aX * cell + 0.5, aY * cell + 0.5, cell - 1, cell - 1);
+    }
+
+    const active = hoverCell || { dy: state.dy, dx: state.dx };
+    const val = getCorrAt(surf, active.dy, active.dx);
+    els["hm-readout"].textContent = `(${active.dy >= 0 ? "+" : ""}${active.dy}, ${active.dx >= 0 ? "+" : ""}${active.dx}) \u2192 ${fmtSigned(val, 4)}`;
+  }
+
+  function updateTelemetry() {
+    if (!state.data) return;
+    const scale = state.data.grid_dimensions.mola_scale_km_per_px;
+    const ctxNorthPx = -state.dy;
+    const ctxEastPx = -state.dx;
+    const dirN = ctxNorthPx === 0 ? "0 px" : `${Math.abs(ctxNorthPx)} px ${ctxNorthPx > 0 ? "N" : "S"}`;
+    const dirE = ctxEastPx === 0 ? "0 px" : `${Math.abs(ctxEastPx)} px ${ctxEastPx > 0 ? "E" : "W"}`;
+    const radialKm = Math.hypot(state.dy, state.dx) * scale;
+    els["tel-shift"].textContent = `dy=${state.dy >= 0 ? "+" : ""}${state.dy}, dx=${state.dx >= 0 ? "+" : ""}${state.dx} (${dirN}, ${dirE}; ~${radialKm.toFixed(1)} km)`;
+
+    const surf = getActiveSurfaceObj();
+    const corr = getCorrAt(surf, state.dy, state.dx);
+    els["tel-corr"].textContent = `${fmtSigned(corr, 4)} (zero ${fmtSigned(surf.zero_shift_corr, 4)})`;
+
+    if (!state.cursorCell) {
+      els["tel-latlon"].textContent = "Hover canvas";
+      els["tel-rc"].textContent = "--";
+      els["tel-radius"].textContent = "--";
+      els["tel-dn"].textContent = "--";
+      return;
+    }
+
+    const { row, col } = state.cursorCell;
+    const b = state.data.bounds_east_north;
+    const lat = b.south_lat_deg + (row / (state.rows - 1)) * (b.north_lat_deg - b.south_lat_deg);
+    const lon = b.west_lon_deg + (col / (state.cols - 1)) * (b.east_lon_deg - b.west_lon_deg);
+    els["tel-latlon"].textContent = `${lat.toFixed(4)}\u00b0N, ${lon.toFixed(4)}\u00b0E`;
+    els["tel-rc"].textContent = `r=${row}, c=${col}`;
+
+    const ts = state.data.terrain_stats;
+    const elevDn = state.layersRaw.mola_elevation[row * state.cols + col];
+    const radiusKm = ts.min_radius_km + (elevDn / 255) * (ts.max_radius_km - ts.min_radius_km);
+    els["tel-radius"].textContent = `~${radiusKm.toFixed(3)} km`;
+
+    const def = PAIR_DEFS[state.pair];
+    const baseDn = state.layersRaw[def.baseKey][row * state.cols + col];
+    if (def.overlayKey) {
+      const sRow = row + state.dy;
+      const sCol = col + state.dx;
+      const inBounds = sRow >= 0 && sRow < state.rows && sCol >= 0 && sCol < state.cols;
+      const ovDn = inBounds ? state.layersRaw[def.overlayKey][sRow * state.cols + sCol] : "out";
+      els["tel-dn"].textContent = `${baseDn} / ${ovDn}`;
+    } else {
+      els["tel-dn"].textContent = `${baseDn} / --`;
+    }
+  }
+
+  function renderTablesAndLedger() {
+    const d = state.data;
+    els["header-product-id"].textContent = d.product_id;
+    els["header-subtitle"].textContent =
+      `MRO CTX vs. MOLA MEG128 (${d.grid_dimensions.rows}\u00d7${d.grid_dimensions.cols} patch \u00b7 ${d.grid_dimensions.mola_scale_km_per_px} km/px \u00b7 ~${d.grid_dimensions.resolution_ratio_approx}\u00d7 ratio)`;
+
+    const verified = d.ctx_mola_alignment_verified === true;
+    els["global-alignment-badge"].className = `status-tag ${verified ? "status-ok" : "status-unverified"}`;
+    els["global-alignment-badge"].innerHTML = `<span class="dot" aria-hidden="true"></span>${verified ? "Alignment verified" : "Alignment unverified"}`;
+
+    const rows = [
+      ["Photo vs. hillshade", d.correlations.brightness_vs_hillshade],
+      ["Edges vs. slopes", d.correlations.edge_vs_slope],
+    ];
+    els["tbody-surface-summary"].innerHTML = rows.map(([name, s]) => `
+      <tr>
+        <td>${name}</td>
+        <td class="num">${fmtSigned(s.zero_shift_corr, 4)}</td>
+        <td class="num">${fmtSigned(s.best_shift.corr, 4)}</td>
+        <td class="num">(${s.best_shift.dy >= 0 ? "+" : ""}${s.best_shift.dy}, ${s.best_shift.dx >= 0 ? "+" : ""}${s.best_shift.dx})</td>
+        <td class="num">~${s.best_shift_approx_km.radial_km.toFixed(2)} km</td>
+      </tr>
+    `).join("");
+
+    const bestOri = d.correlations.orientation_checks.reduce((a, b) => (b.best_corr > a.best_corr ? b : a));
+    els["tbody-orientation"].innerHTML = d.correlations.orientation_checks.map((o) => `
+      <tr class="${o.orientation === bestOri.orientation ? "row-best" : ""}">
+        <td class="mono">${o.orientation}</td>
+        <td class="num">${fmtSigned(o.zero_shift_corr, 4)}</td>
+        <td class="num">${fmtSigned(o.best_corr, 4)}</td>
+        <td class="num">(${o.best_dy >= 0 ? "+" : ""}${o.best_dy}, ${o.best_dx >= 0 ? "+" : ""}${o.best_dx})</td>
+      </tr>
+    `).join("");
+
+    const ts = d.terrain_stats;
+    const ill = d.illumination_reference;
+    const dims = d.grid_dimensions;
+    els["kv-terrain"].innerHTML = `
+      <div><dt>Elevation relief</dt><dd class="mono">${ts.relief_km.toFixed(3)} km</dd></div>
+      <div><dt>Radius range</dt><dd class="mono">${ts.min_radius_km.toFixed(3)}-${ts.max_radius_km.toFixed(3)} km</dd></div>
+      <div><dt>Sun azimuth / elev</dt><dd class="mono">${ill.sun_azimuth_deg}\u00b0 / ${ill.sun_elevation_deg}\u00b0</dd></div>
+      <div><dt>CTX source size</dt><dd class="mono">${dims.ctx_source_lines.toLocaleString()} \u00d7 ${dims.ctx_active_samples.toLocaleString()}</dd></div>
+    `;
+
+    const ledger = d.verification_ledger || [];
+    const passed = ledger.filter((item) => item.verified === true).length;
+    els["ledger-summary"].textContent = `${passed} of ${ledger.length} checks verified \u00b7 ${ledger.length - passed} still open`;
+    els["ledger-list"].innerHTML = ledger.map((item) => `
+      <li class="ledger-item">
+        <span class="ledger-flag ${item.verified ? "is-true" : "is-false"}">${item.verified ? "true" : "false"}</span>
+        <div>
+          <div class="ledger-label">${escapeHtml(item.label)}</div>
+          <code class="ledger-id">${escapeHtml(item.id)}</code>
+          <p class="ledger-note">${escapeHtml(item.note)}</p>
+        </div>
+      </li>
+    `).join("");
+
+    els["btn-approve"].disabled = !(d.ctx_mola_alignment_verified === true && d.scientific_processing_approved === true);
+
+    const ref = d.reference_context;
+    els["context-summary-text"].textContent = ref.alignment_status_summary;
+    els["kv-reference"].innerHTML = `
+      <div><dt>MROX_0005 rows audited</dt><dd class="mono">${ref.mrox0005_rows_audited}</dd></div>
+      <div><dt>ODE outline IoU (NONE)</dt><dd class="mono">${ref.ode_outline_iou_none.toFixed(4)}</dd></div>
+      <div><dt>DEM outline IoU (NONE)</dt><dd class="mono">${ref.dem_outline_iou_none.toFixed(4)}</dd></div>
+      <div><dt>Bounds (East/North)</dt><dd class="mono">${d.bounds_east_north.south_lat_deg}-${d.bounds_east_north.north_lat_deg}\u00b0N, ${d.bounds_east_north.west_lon_deg}-${d.bounds_east_north.east_lon_deg}\u00b0E</dd></div>
+      <div><dt>Median radius</dt><dd class="mono">${ts.median_radius_km.toFixed(3)} km</dd></div>
+      <div><dt>Approval state</dt><dd class="mono">scientific_processing_approved = ${String(d.scientific_processing_approved)}</dd></div>
+    `;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  async function loadDiagnostic() {
+    setScreenState("loading");
+    try {
+      const resp = await fetch("/api/v1/audits/ctx_mola_alignment", { cache: "no-store" });
+      if (resp.status === 404) {
+        setScreenState("empty");
+        return;
+      }
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} while reading /api/v1/audits/ctx_mola_alignment`);
+      }
+      const env = await resp.json();
+      const d = env && env.data ? env.data : null;
+      if (!d || !d.layers_u8_b64 || !d.grid_dimensions || !d.correlations) {
+        setScreenState("empty");
+        return;
+      }
+
+      state.data = d;
+      state.rows = d.grid_dimensions.rows;
+      state.cols = d.grid_dimensions.cols;
+      state.layersRaw = {};
+      state.layerCanvases = {};
+
+      for (const [key, b64] of Object.entries(d.layers_u8_b64)) {
+        const bytes = decodeBase64Bytes(b64);
+        state.layersRaw[key] = bytes;
+        state.layerCanvases[key] = buildLayerCanvas(key, bytes, state.rows, state.cols);
+      }
+
+      state.dx = 0;
+      state.dy = 0;
+      setScreenState("ready");
+      renderTablesAndLedger();
+      updateTelemetry();
+      renderComparison();
+      renderHeatmap();
+      els["api-status-line"].textContent = `Loaded /api/v1/audits/ctx_mola_alignment \u00b7 ${state.rows}\u00d7${state.cols} rasters`;
+    } catch (err) {
+      setScreenState("error", err && err.message ? err.message : "Failed to load diagnostic payload.");
+    }
+  }
+
+  async function loadCapabilitiesTab() {
+    els["capabilities-body"].textContent = "Loading /api/v1/capabilities...";
+    try {
+      const r = await fetch("/api/v1/capabilities", { cache: "no-store" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      els["capabilities-body"].innerHTML = `
+        <dl class="kv-grid kv-wide">
+          <div><dt>Research target</dt><dd>${escapeHtml(d.research_target)}</dd></div>
+          <div><dt>Implemented</dt><dd class="mono">${d.implemented.map(escapeHtml).join(", ")}</dd></div>
+          <div><dt>Not available</dt><dd class="mono">${d.not_available.map(escapeHtml).join(", ")}</dd></div>
+          <div><dt>Scientific approval</dt><dd class="mono">${String(d.scientific_processing_approved)}</dd></div>
+        </dl>`;
+    } catch (e) {
+      els["capabilities-body"].textContent = `Could not query /api/v1/capabilities (${e.message}).`;
+    }
+  }
+
+  async function loadSourcesTab() {
+    els["sources-body"].textContent = "Loading /api/v1/sources...";
+    try {
+      const r = await fetch("/api/v1/sources", { cache: "no-store" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      const rows = (d.records || []).map((rec) => `
+        <tr>
+          <td class="mono">${escapeHtml(rec.record_id)}</td>
+          <td>${escapeHtml(rec.mission)}</td>
+          <td>${escapeHtml(rec.instrument)}</td>
+          <td>${escapeHtml(rec.status)}</td>
+          <td class="mono">${escapeHtml(rec.product_identifier || "--")}</td>
+        </tr>`).join("");
+      els["sources-body"].innerHTML = rows
+        ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Record</th><th>Mission</th><th>Instrument</th><th>Status</th><th>Product ID</th></tr></thead><tbody>${rows}</tbody></table></div>`
+        : "No source catalog records returned.";
+    } catch (e) {
+      els["sources-body"].textContent = `Could not query /api/v1/sources (${e.message}).`;
+    }
+  }
+
+  async function fetchAuditJson() {
+    const id = els["select-audit-id"].value;
+    els["audit-json-view"].textContent = `Fetching /api/v1/audits/${id}...`;
+    try {
+      const r = await fetch(`/api/v1/audits/${encodeURIComponent(id)}`, { cache: "no-store" });
+      const text = await r.text();
+      if (!r.ok) {
+        els["audit-json-view"].textContent = `HTTP ${r.status}: ${text}`;
+        return;
+      }
+      const parsed = JSON.parse(text);
+      if (parsed.data && parsed.data.layers_u8_b64) {
+        parsed.data.layers_u8_b64 = Object.fromEntries(
+          Object.entries(parsed.data.layers_u8_b64).map(([k, v]) => [k, `<base64 uint8, ${v.length} chars>`])
+        );
+      }
+      els["audit-json-view"].textContent = JSON.stringify(parsed, null, 2);
+    } catch (e) {
+      els["audit-json-view"].textContent = `Error reading audit: ${e.message}`;
+    }
+  }
+
+  function updateModeControls() {
+    const isSingle = PAIR_DEFS[state.pair].overlayKey === null;
+    els["mode-control-swipe"].hidden = state.mode !== "swipe" || isSingle;
+    els["mode-control-blend"].hidden = state.mode !== "blend" || isSingle;
+    els["mode-control-flip"].hidden = state.mode !== "flip" || isSingle;
+    document.querySelectorAll("[data-mode]").forEach((b) => {
+      const active = b.dataset.mode === state.mode;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function syncSurfaceButtons() {
+    document.querySelectorAll("[data-surface]").forEach((b) => {
+      const active = b.dataset.surface === state.surface;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function pointerToCell(clientX, clientY) {
+    if (!state.drawBox) return null;
+    const rect = els["comparison-canvas"].getBoundingClientRect();
+    let x = clientX - rect.left;
+    const y = clientY - rect.top;
+    if (state.drawBox.side && x > state.drawBox.rightX) {
+      x -= state.drawBox.rightX - state.drawBox.x;
+    }
+    const col = Math.floor(((x - state.drawBox.x) / state.drawBox.w) * state.cols);
+    const cy = Math.floor(((y - state.drawBox.y) / state.drawBox.h) * state.rows);
+    const row = state.rows - 1 - cy;
+    if (col < 0 || col >= state.cols || row < 0 || row >= state.rows) return null;
+    return { row, col };
+  }
+
+  function pointerToHeatmapShift(clientX, clientY) {
+    if (!state.data) return null;
+    const surf = getActiveSurfaceObj();
+    const rect = els["heatmap-canvas"].getBoundingClientRect();
+    const n = surf.shifts.length;
+    const ci = Math.max(0, Math.min(n - 1, Math.floor(((clientX - rect.left) / rect.width) * n)));
+    const ri = Math.max(0, Math.min(n - 1, Math.floor(((clientY - rect.top) / rect.height) * n)));
+    return { dy: surf.shifts[ri], dx: surf.shifts[ci] };
+  }
+
+  function bindEvents() {
+    els["btn-reload"].addEventListener("click", loadDiagnostic);
+    els["btn-retry"].addEventListener("click", loadDiagnostic);
+    els["btn-empty-reload"].addEventListener("click", loadDiagnostic);
+
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        updateModeControls();
+        renderComparison();
+      });
+    });
+
+    els["select-pair"].addEventListener("change", (e) => {
+      state.pair = e.target.value;
+      const hint = PAIR_DEFS[state.pair].surfaceHint;
+      if (hint && state.surface !== hint) {
+        state.surface = hint;
+        syncSurfaceButtons();
+      }
+      updateModeControls();
+      updateTelemetry();
+      renderComparison();
+      renderHeatmap();
+    });
+
+    els["btn-resample"].addEventListener("click", () => {
+      state.discrete = !state.discrete;
+      els["btn-resample"].setAttribute("aria-pressed", String(state.discrete));
+      els["btn-resample"].textContent = state.discrete ? "Grid: discrete" : "Grid: smooth";
+      renderComparison();
+    });
+
+    els["btn-grid-overlay"].addEventListener("click", () => {
+      state.showBounds = !state.showBounds;
+      els["btn-grid-overlay"].setAttribute("aria-pressed", String(state.showBounds));
+      els["btn-grid-overlay"].textContent = state.showBounds ? "Bounds: on" : "Bounds: off";
+      renderComparison();
+    });
+
+    els["range-swipe"].addEventListener("input", (e) => {
+      state.swipePos = Number(e.target.value) / 100;
+      els["val-swipe"].textContent = `${e.target.value}%`;
+      renderComparison();
+    });
+
+    els["range-blend"].addEventListener("input", (e) => {
+      state.blendOpacity = Number(e.target.value) / 100;
+      els["val-blend"].textContent = `${e.target.value}%`;
+      renderComparison();
+    });
+
+    els["btn-flip-layer"].addEventListener("click", () => {
+      state.flipShowBase = !state.flipShowBase;
+      els["btn-flip-layer"].textContent = state.flipShowBase
+        ? "Show CTX overlay (Space)"
+        : "Show MOLA layer (Space)";
+      renderComparison();
+    });
+
+    els["preset-zero"].addEventListener("click", () => setShift(0, 0));
+    els["preset-brightness"].addEventListener("click", () => {
+      const b = state.data.correlations.brightness_vs_hillshade.best_shift;
+      state.surface = "brightness_vs_hillshade";
+      syncSurfaceButtons();
+      setShift(b.dy, b.dx);
+    });
+    els["preset-edge"].addEventListener("click", () => {
+      const b = state.data.correlations.edge_vs_slope.best_shift;
+      state.surface = "edge_vs_slope";
+      syncSurfaceButtons();
+      setShift(b.dy, b.dx);
+    });
+
+    document.querySelectorAll("[data-surface]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.surface = btn.dataset.surface;
+        syncSurfaceButtons();
+        updateTelemetry();
+        renderHeatmap();
+      });
+    });
+
+    document.querySelectorAll("[data-nudge-dy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setShift(state.dy + Number(btn.dataset.nudgeDy), state.dx + Number(btn.dataset.nudgeDx));
+      });
+    });
+
+    const updateSwipeFromPointer = (clientX) => {
+      if (!state.drawBox || state.drawBox.side) return;
+      const rect = els["comparison-canvas"].getBoundingClientRect();
+      const rel = (clientX - rect.left - state.drawBox.x) / state.drawBox.w;
+      state.swipePos = Math.max(0, Math.min(1, rel));
+      const pct = Math.round(state.swipePos * 100);
+      els["range-swipe"].value = String(pct);
+      els["val-swipe"].textContent = `${pct}%`;
+      renderComparison();
+    };
+
+    els["swipe-handle"].addEventListener("pointerdown", (e) => {
+      state.draggingSwipe = true;
+      els["swipe-handle"].setPointerCapture(e.pointerId);
+    });
+    els["swipe-handle"].addEventListener("pointermove", (e) => {
+      if (state.draggingSwipe) updateSwipeFromPointer(e.clientX);
+    });
+    els["swipe-handle"].addEventListener("pointerup", () => { state.draggingSwipe = false; });
+    els["swipe-handle"].addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        state.swipePos = Math.max(0, state.swipePos - 0.05);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        state.swipePos = Math.min(1, state.swipePos + 0.05);
+      } else {
+        return;
+      }
+      const pct = Math.round(state.swipePos * 100);
+      els["range-swipe"].value = String(pct);
+      els["val-swipe"].textContent = `${pct}%`;
+      renderComparison();
+    });
+
+    els["comparison-canvas"].addEventListener("pointermove", (e) => {
+      state.cursorCell = pointerToCell(e.clientX, e.clientY);
+      updateTelemetry();
+      renderComparison();
+    });
+    els["comparison-canvas"].addEventListener("pointerleave", () => {
+      state.cursorCell = null;
+      updateTelemetry();
+      renderComparison();
+    });
+    els["comparison-canvas"].addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") { e.preventDefault(); setShift(state.dy - 1, state.dx); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); setShift(state.dy + 1, state.dx); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); setShift(state.dy, state.dx - 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); setShift(state.dy, state.dx + 1); }
+      else if (e.key === " " && state.mode === "flip") {
+        e.preventDefault();
+        els["btn-flip-layer"].click();
+      }
+    });
+
+    els["heatmap-canvas"].addEventListener("pointerdown", (e) => {
+      state.draggingHeatmap = true;
+      els["heatmap-canvas"].setPointerCapture(e.pointerId);
+      const cell = pointerToHeatmapShift(e.clientX, e.clientY);
+      if (cell) setShift(cell.dy, cell.dx);
+    });
+    els["heatmap-canvas"].addEventListener("pointermove", (e) => {
+      const cell = pointerToHeatmapShift(e.clientX, e.clientY);
+      if (!cell) return;
+      if (state.draggingHeatmap) {
+        setShift(cell.dy, cell.dx);
+      } else {
+        renderHeatmap(cell);
+      }
+    });
+    els["heatmap-canvas"].addEventListener("pointerup", () => { state.draggingHeatmap = false; });
+    els["heatmap-canvas"].addEventListener("pointerleave", () => { renderHeatmap(null); });
+    els["heatmap-canvas"].addEventListener("keydown", (e) => {
+      if (e.key === "ArrowUp") { e.preventDefault(); setShift(state.dy - 1, state.dx); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); setShift(state.dy + 1, state.dx); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); setShift(state.dy, state.dx - 1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); setShift(state.dy, state.dx + 1); }
+    });
+
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll("[data-tab]").forEach((b) => {
+          const active = b.dataset.tab === target;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        ["context", "capabilities", "sources", "audits"].forEach((id) => {
+          document.getElementById(`panel-${id}`).hidden = id !== target;
+        });
+        if (target === "capabilities") loadCapabilitiesTab();
+        if (target === "sources") loadSourcesTab();
+      });
+    });
+
+    els["btn-fetch-audit"].addEventListener("click", fetchAuditJson);
+
+    window.addEventListener("resize", () => {
+      if (state.data) {
+        renderComparison();
+        renderHeatmap();
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    cacheEls();
+    bindEvents();
+    updateModeControls();
+    loadDiagnostic();
+  });
+})();

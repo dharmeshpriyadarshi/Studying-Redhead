@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Studying Redhead &mdash; CTX / MOLA Alignment Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314181c'/%3E%3Crect x='4' y='4' width='8' height='8' rx='1' fill='%23d97736'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/workbench/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-identity">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">Studying Redhead</span>
+        <span class="sep" aria-hidden="true">/</span>
+        <span class="product-id mono" id="header-product-id">Loading product&hellip;</span>
+      </div>
+      <p class="topbar-sub" id="header-subtitle">Read-only MRO CTX &harr; MOLA MEG128 alignment inspection</p>
+    </div>
+
+    <div class="topbar-actions">
+      <span class="status-tag status-unverified" id="global-alignment-badge">
+        <span class="dot" aria-hidden="true"></span>
+        Alignment unverified
+      </span>
+      <button type="button" class="btn" id="btn-reload">Reload data</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Loading state -->
+    <section id="state-loading" class="state-loading" aria-live="polite" aria-busy="true">
+      <div class="skel-stage">
+        <div class="skel-bar"></div>
+        <div class="skel-canvas"></div>
+      </div>
+      <div class="skel-rail">
+        <div class="skel-block tall"></div>
+        <div class="skel-block"></div>
+        <div class="skel-block"></div>
+      </div>
+    </section>
+
+    <!-- Error state -->
+    <section id="state-error" class="state-panel state-error" role="alert" hidden>
+      <h1 class="state-title">Could not load alignment diagnostic</h1>
+      <p class="state-copy" id="error-message">The read-only API did not return a valid diagnostic bundle.</p>
+      <div class="state-actions">
+        <button type="button" class="btn btn-accent" id="btn-retry">Retry request</button>
+      </div>
+    </section>
+
+    <!-- Empty state -->
+    <section id="state-empty" class="state-panel" hidden>
+      <h1 class="state-title">No diagnostic raster layers available</h1>
+      <p class="state-copy">Generate <code>artifacts/ctx_ode/ctx_mola_alignment_diagnostic.json</code> via <code>python -m src.pipeline.mro_ctx_mola_alignment_diagnostic</code> and reload.</p>
+      <div class="state-actions">
+        <button type="button" class="btn" id="btn-empty-reload">Check again</button>
+      </div>
+    </section>
+
+    <!-- Active Workbench -->
+    <div id="workbench-content" hidden>
+      <div class="workbench-grid">
+        <!-- PRIMARY STAGE: Spatial comparison canvas -->
+        <section class="stage" aria-label="CTX and MOLA spatial comparison">
+          <div class="stage-toolbar">
+            <div class="segmented" role="group" aria-label="Comparison mode">
+              <button type="button" class="seg-btn active" data-mode="swipe" aria-pressed="true">Swipe</button>
+              <button type="button" class="seg-btn" data-mode="blend" aria-pressed="false">Blend</button>
+              <button type="button" class="seg-btn" data-mode="side" aria-pressed="false">Side-by-side</button>
+              <button type="button" class="seg-btn" data-mode="flip" aria-pressed="false">Manual flip</button>
+            </div>
+
+            <div class="toolbar-right">
+              <label class="inline-control">
+                <span class="ctrl-label">Pair</span>
+                <select id="select-pair" class="select">
+                  <option value="brightness_hillshade">CTX photo vs. MOLA hillshade</option>
+                  <option value="edge_slope">CTX edges vs. MOLA slope edges</option>
+                  <option value="brightness_elevation">CTX photo vs. MOLA elevation</option>
+                  <option value="single_ctx">CTX photo only</option>
+                  <option value="single_hillshade">MOLA hillshade only</option>
+                  <option value="single_elevation">MOLA elevation only</option>
+                </select>
+              </label>
+
+              <button type="button" class="btn btn-sm" id="btn-resample" aria-pressed="true" title="Toggle discrete MOLA grid pixels vs. bilinear smoothing">
+                Grid: discrete
+              </button>
+              <button type="button" class="btn btn-sm" id="btn-grid-overlay" aria-pressed="false" title="Show shift frame bounds and subtle graticule">
+                Bounds: off
+              </button>
+            </div>
+          </div>
+
+          <div class="canvas-meta-bar">
+            <span id="layer-label-left" class="layer-chip">Left / Overlay: <strong>&mdash;</strong></span>
+            <span id="layer-label-right" class="layer-chip">Right / Base: <strong>&mdash;</strong></span>
+            <span class="hint-text">North &uarr; &middot; East &rarr; &middot; Arrow keys nudge offset</span>
+          </div>
+
+          <div class="viewport-frame" id="viewport-frame">
+            <canvas id="comparison-canvas" tabindex="0" aria-label="Interactive Mars CTX versus MOLA terrain comparison canvas. Use arrow keys to nudge alignment offset."></canvas>
+            <div class="swipe-handle" id="swipe-handle" role="slider" tabindex="0" aria-label="Swipe divider position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+              <span class="swipe-grip" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <!-- Context control bar directly under stage -->
+          <div class="stage-controls">
+            <div class="control-group" id="mode-control-swipe">
+              <label for="range-swipe" class="ctrl-label">Swipe <span class="mono" id="val-swipe">50%</span></label>
+              <input id="range-swipe" type="range" min="0" max="100" value="50">
+            </div>
+
+            <div class="control-group" id="mode-control-blend" hidden>
+              <label for="range-blend" class="ctrl-label">Overlay opacity <span class="mono" id="val-blend">55%</span></label>
+              <input id="range-blend" type="range" min="0" max="100" value="55">
+            </div>
+
+            <div class="control-group" id="mode-control-flip" hidden>
+              <button type="button" class="btn btn-sm btn-accent" id="btn-flip-layer">Show MOLA layer (Space)</button>
+              <span class="ctrl-note" id="val-flip-state">Viewing CTX overlay</span>
+            </div>
+
+            <div class="nudge-bar" role="group" aria-label="Alignment offset presets and nudges">
+              <span class="ctrl-label">Offset presets</span>
+              <button type="button" class="btn btn-sm" id="preset-zero">Zero (0, 0)</button>
+              <button type="button" class="btn btn-sm" id="preset-brightness">Best photo</button>
+              <button type="button" class="btn btn-sm" id="preset-edge">Best edge</button>
+            </div>
+          </div>
+
+          <!-- Live cursor telemetry strip -->
+          <dl class="telemetry-strip" aria-label="Cursor and active offset telemetry">
+            <div>
+              <dt>Cursor Lat / Lon</dt>
+              <dd class="mono" id="tel-latlon">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Array (r, c)</dt>
+              <dd class="mono" id="tel-rc">&mdash;</dd>
+            </div>
+            <div>
+              <dt>MOLA Radius (~8-bit)</dt>
+              <dd class="mono" id="tel-radius">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Base / Overlay DN</dt>
+              <dd class="mono" id="tel-dn">&mdash;</dd>
+            </div>
+            <div>
+              <dt>Active Shift (dy, dx)</dt>
+              <dd class="mono" id="tel-shift">0, 0 px</dd>
+            </div>
+            <div>
+              <dt>Shift Corr (Selected Surface)</dt>
+              <dd class="mono" id="tel-corr">&mdash;</dd>
+            </div>
+          </dl>
+
+          <p class="stage-note" id="shift-interpretation-note">
+            Preview rasters are 8-bit percentile-stretched summaries (not raw calibrated I/F). Array shift <code>(dy, dx)</code> follows the diagnostic search convention; CTX ground motion is shown explicitly in km.
+          </p>
+        </section>
+
+        <!-- DIAGNOSTIC RAIL: Heatmap + Tables + Ledger -->
+        <aside class="rail" aria-label="Alignment diagnostics and verification ledger">
+          <!-- Band 1: Shift Correlation Heatmap -->
+          <section class="rail-band">
+            <div class="band-head">
+              <div>
+                <h2 class="band-title">Shift correlation surface</h2>
+                <p class="band-sub">Click or drag any cell (dy, dx &isin; [&minus;8, +8] px) to shift CTX live.</p>
+              </div>
+              <div class="segmented segmented-sm" role="group" aria-label="Correlation surface metric">
+                <button type="button" class="seg-btn active" data-surface="brightness_vs_hillshade" aria-pressed="true">Photo</button>
+                <button type="button" class="seg-btn" data-surface="edge_vs_slope" aria-pressed="false">Edges</button>
+              </div>
+            </div>
+
+            <div class="heatmap-row">
+              <div class="heatmap-layout">
+                <div class="heatmap-y-axis mono" aria-hidden="true">
+                  <span>&minus;8</span>
+                  <span>dy</span>
+                  <span>+8</span>
+                </div>
+                <div class="heatmap-wrap">
+                  <canvas id="heatmap-canvas" tabindex="0" aria-label="17 by 17 shift correlation heatmap. Click a cell to apply that offset."></canvas>
+                  <div class="heatmap-x-axis mono" aria-hidden="true">
+                    <span>&minus;8</span>
+                    <span>dx (terrain px)</span>
+                    <span>+8</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="heatmap-side">
+                <div class="hm-readout-block">
+                  <span class="ctrl-label">Selected / hovered cell</span>
+                  <div class="hm-hover mono" id="hm-readout">Zero shift</div>
+                </div>
+
+                <div class="heatmap-legend">
+                  <span class="mono" id="hm-min">&minus;0.30</span>
+                  <span class="hm-ramp" aria-hidden="true"></span>
+                  <span class="mono" id="hm-max">+0.30</span>
+                </div>
+
+                <p class="hm-key-note">White outline: peak &middot; Ochre ring: active offset &middot; Crosshair: (0, 0)</p>
+
+                <div class="nudge-arrows">
+                  <span class="ctrl-label">Fine nudge (1 terrain px)</span>
+                  <div class="dpad" role="group" aria-label="Step offset by 1 terrain pixel">
+                    <button type="button" class="btn btn-sm mono" data-nudge-dy="-1" data-nudge-dx="0" title="Shift CTX 1 px North (dy - 1)">N &uarr;</button>
+                    <button type="button" class="btn btn-sm mono" data-nudge-dy="1" data-nudge-dx="0" title="Shift CTX 1 px South (dy + 1)">S &darr;</button>
+                    <button type="button" class="btn btn-sm mono" data-nudge-dy="0" data-nudge-dx="1" title="Shift CTX 1 px West (dx + 1)">W &larr;</button>
+                    <button type="button" class="btn btn-sm mono" data-nudge-dy="0" data-nudge-dx="-1" title="Shift CTX 1 px East (dx - 1)">E &rarr;</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Surface</th>
+                    <th scope="col" class="num">Zero</th>
+                    <th scope="col" class="num">Peak</th>
+                    <th scope="col" class="num">Shift (dy, dx)</th>
+                    <th scope="col" class="num">~Offset</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-surface-summary"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Band 2: Orientation check & geometry context -->
+          <section class="rail-band">
+            <h2 class="band-title">Orientation sanity check</h2>
+            <p class="band-sub">Unrotated CTX against MOLA hillshade beats flips and 90&deg; turns.</p>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Orientation</th>
+                    <th scope="col" class="num">Zero corr</th>
+                    <th scope="col" class="num">Best corr</th>
+                    <th scope="col" class="num">Best (dy, dx)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-orientation"></tbody>
+              </table>
+            </div>
+
+            <dl class="kv-grid" id="kv-terrain"></dl>
+          </section>
+
+          <!-- Band 3: Honest Verification Ledger -->
+          <section class="rail-band">
+            <div class="band-head">
+              <div>
+                <h2 class="band-title">Verification ledger</h2>
+                <p class="band-sub" id="ledger-summary">&mdash;</p>
+              </div>
+            </div>
+
+            <ul class="ledger-list" id="ledger-list"></ul>
+
+            <div class="guard-action">
+              <button type="button" class="btn" id="btn-approve" disabled aria-describedby="approve-guard-reason">
+                Approve scientific alignment
+              </button>
+              <p class="guard-reason" id="approve-guard-reason">
+                Disabled: <code>ctx_mola_alignment_verified</code> is <code>false</code> and <code>scientific_processing_approved</code> is <code>false</code>. Warped spacecraft registration and USGS ISIS parity checks have not passed.
+              </p>
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      <!-- Lower band: Real API / Provenance Explorer -->
+      <section class="api-section" aria-label="Read-only research API explorer">
+        <div class="api-head">
+          <div class="tablist" role="tablist" aria-label="Research API views">
+            <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="context">Reference notes</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="capabilities">API capabilities</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sources">Source catalog</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="audits">Raw audit JSON</button>
+          </div>
+          <span class="mono muted-sm" id="api-status-line">Connected: /api/v1/audits/ctx_mola_alignment</span>
+        </div>
+
+        <div class="tab-panel" id="panel-context">
+          <p class="context-summary" id="context-summary-text"></p>
+          <dl class="kv-grid kv-wide" id="kv-reference"></dl>
+        </div>
+
+        <div class="tab-panel" id="panel-capabilities" hidden>
+          <div id="capabilities-body" class="api-body">Select this tab to query <code>/api/v1/capabilities</code>.</div>
+        </div>
+
+        <div class="tab-panel" id="panel-sources" hidden>
+          <div id="sources-body" class="api-body">Select this tab to query <code>/api/v1/sources</code>.</div>
+        </div>
+
+        <div class="tab-panel" id="panel-audits" hidden>
+          <div class="audit-picker">
+            <label class="inline-control">
+              <span class="ctrl-label">Endpoint</span>
+              <select id="select-audit-id" class="select">
+                <option value="ctx_mola_alignment">ctx_mola_alignment</option>
+                <option value="mola_scientific">mola_scientific</option>
+                <option value="ctx_discovery">ctx_discovery</option>
+                <option value="ctx_footprint">ctx_footprint</option>
+                <option value="ctx_pds3_label">ctx_pds3_label</option>
+                <option value="ctx_observation_screen">ctx_observation_screen</option>
+                <option value="ctx_cross_audit">ctx_cross_audit</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-sm" id="btn-fetch-audit">Fetch audit</button>
+          </div>
+          <pre class="json-view mono" id="audit-json-view">Select an audit endpoint and click Fetch audit.</pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/workbench/assets/app.js"></script>
+</body>
+</html>

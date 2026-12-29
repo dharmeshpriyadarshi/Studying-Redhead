@@ -1,4 +1,3 @@
-
 """Read-only HTTP access to Studying Redhead research metadata.
 
 This API does not download planetary data, run scientific
@@ -9,12 +8,19 @@ import json
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 
 from src.exception import CustomException
 from src.pipeline.dataset_catalog import load_catalog
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+STATIC_ASSETS = {
+    "styles.css": "text/css; charset=utf-8",
+    "app.js": "application/javascript; charset=utf-8",
+}
 
 AUDIT_FILES = {
     "mola_scientific": Path(
@@ -35,9 +41,23 @@ AUDIT_FILES = {
     "ctx_cross_audit": Path(
         "artifacts/ctx_ode/ctx_cross_audit.json"
     ),
+    "ctx_mola_alignment": Path(
+        "artifacts/ctx_ode/ctx_mola_alignment_diagnostic.json"
+    ),
 }
 
 MAX_AUDIT_BYTES = 1_000_000
+
+
+def _serve_workbench_file(filename: str, media_type: str) -> FileResponse:
+    base = STATIC_DIR.resolve()
+    target = (base / filename).resolve()
+    if not target.is_relative_to(base) or not target.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Workbench asset not found.",
+        )
+    return FileResponse(target, media_type=media_type)
 
 
 def create_app(project_root=None):
@@ -57,6 +77,21 @@ def create_app(project_root=None):
             "No scientific inference is available."
         ),
     )
+
+    @app.get("/", include_in_schema=False)
+    @app.get("/workbench", include_in_schema=False)
+    def workbench():
+        return _serve_workbench_file("index.html", "text/html; charset=utf-8")
+
+    @app.get("/workbench/assets/{asset_name}", include_in_schema=False)
+    def workbench_asset(asset_name: str):
+        media_type = STATIC_ASSETS.get(asset_name)
+        if media_type is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Unknown workbench asset.",
+            )
+        return _serve_workbench_file(asset_name, media_type)
 
     @app.get("/api/v1/health")
     def health():
