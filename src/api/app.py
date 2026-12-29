@@ -22,7 +22,7 @@ STATIC_ASSETS = {
     "app.js": "application/javascript; charset=utf-8",
     "problem.js": "application/javascript; charset=utf-8",
     "guide.js": "application/javascript; charset=utf-8",
-    "mars-backdrop.jpg": "image/jpeg",
+    "mars-horizon.jpg": "image/jpeg",
 }
 
 AUDIT_FILES = {

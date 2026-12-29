@@ -3,257 +3,230 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>01 / The Problem &mdash; Studying Redhead</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e5a23c' stroke-width='1.8'%3E%3Cpolygon points='12,2 21,7 21,17 12,22 3,17 3,7'/%3E%3Cline x1='12' y1='2' x2='12' y2='22'/%3E%3Cline x1='3' y1='7' x2='21' y2='17'/%3E%3Cline x1='21' y1='7' x2='3' y2='17'/%3E%3C/svg%3E">
+  <title>Studying Redhead &mdash; Chapter 01: The Mars Mystery</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%23090A0F'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23D96B38'/%3E%3Cpath d='M12 5.5A6.5 6.5 0 0 1 18.5 12' fill='none' stroke='%23F4EFEA' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
   <link rel="stylesheet" href="/workbench/assets/styles.css">
 </head>
-<body class="page-problem">
-  <header class="topbar">
-    <div class="topbar-identity">
-      <a href="/" class="brand-lockup" aria-label="Studying Redhead home">
-        <svg class="brand-glyph" viewBox="0 0 28 28" aria-hidden="true">
-          <polygon points="14,2 25,8 25,20 14,26 3,20 3,8" />
-          <polyline points="3,8 14,14 25,8" />
-          <line x1="14" y1="14" x2="14" y2="26" />
-          <polyline points="14,2 8.5,17 25,20" />
-          <polyline points="14,2 19.5,17 3,20" />
-        </svg>
-        <div class="brand-copy">
-          <span class="brand-name">STUDYING REDHEAD</span>
-          <span class="topbar-sub mono">MRO CTX // MOLA MEG128 ALIGNMENT INVESTIGATION</span>
-        </div>
-      </a>
-    </div>
+<body class="page-story" data-has-nasa-horizon="false">
+  <!-- Minimal floating navigation bar -->
+  <header class="site-nav site-nav-overlay" id="site-nav">
+    <a href="/" class="nav-brand" aria-label="Studying Redhead home">
+      <span class="nav-planet" aria-hidden="true"></span>
+      <span class="nav-wordmark">Studying Redhead</span>
+    </a>
 
-    <nav class="chapter-nav" aria-label="Investigation chapters">
-      <a href="/" class="chapter-link active" aria-current="page"><span class="mono ch-num">01 /</span> The Problem</a>
-      <a href="/workbench" class="chapter-link"><span class="mono ch-num">02 /</span> The Workbench</a>
-      <a href="/guide" class="chapter-link"><span class="mono ch-num">03 /</span> Field Guide</a>
-      <a href="/workbench#research-api" class="chapter-link"><span class="mono ch-num">04 /</span> Research API</a>
+    <nav class="nav-chapters" aria-label="Investigation chapters">
+      <a href="/" class="nav-link active" aria-current="page"><span class="mono nav-num">01</span> The Mystery</a>
+      <a href="/workbench" class="nav-link"><span class="mono nav-num">02</span> The Workbench</a>
+      <a href="/guide" class="nav-link"><span class="mono nav-num">03</span> Field Guide</a>
     </nav>
 
-    <div class="topbar-actions">
-      <span class="status-tag status-unverified mono" id="global-alignment-badge">
-        <span class="dot" aria-hidden="true"></span>
-        ALIGNMENT UNVERIFIED
+    <div class="nav-right">
+      <span class="nav-status status-false mono" id="global-alignment-badge">
+        <span class="status-dot" aria-hidden="true"></span>
+        Unverified
       </span>
-      <a href="/workbench#research-api" class="btn btn-ghost">DATA AUDIT</a>
-      <a href="/workbench" class="btn btn-primary">ENTER WORKBENCH</a>
+      <a href="/workbench" class="btn btn-terracotta btn-sm">Open Workbench</a>
     </div>
   </header>
 
-  <main class="shell">
-    <!-- FULL-BLEED MARTIAN ORBITAL BRIEFING STAGE -->
-    <section class="horizon-stage" aria-labelledby="dossier-heading">
-      <span class="vf-corner vf-tl" aria-hidden="true"></span>
-      <span class="vf-corner vf-tr" aria-hidden="true"></span>
-      <span class="vf-corner vf-bl" aria-hidden="true"></span>
-      <span class="vf-corner vf-br" aria-hidden="true"></span>
-
-      <a href="#live-evidence" class="target-reticle" title="Jump to live T01 vs. MOLA raster evidence">
-        <span class="reticle-box" aria-hidden="true">
-          <span class="rc rc-tl"></span>
-          <span class="rc rc-tr"></span>
-          <span class="rc rc-bl"></span>
-          <span class="rc rc-br"></span>
-          <span class="reticle-cross"></span>
-        </span>
-        <span class="reticle-line" aria-hidden="true"></span>
-        <span class="reticle-tag mono">
-          <span class="reticle-k">TARGET AREA:</span>
-          <span id="reticle-product">T01_000883_2006_XI_20N281W</span>
-          <span class="reticle-coords" id="reticle-coords">(20.39&deg;N, 78.50&deg;E)</span>
-        </span>
-      </a>
-
-      <div class="horizon-inner">
-        <div class="horizon-headline">
-          <p class="chapter-pill mono">CHAPTER 01 // PROBLEM BRIEFING</p>
-          <h1 class="display-title" id="dossier-heading">STUDYING<br>REDHEAD</h1>
-          <p class="display-sub">
-            A 5.6m orbital photograph. A 3D laser map.<br>
-            But their shadows sit <span id="hero-drift-km">3.5 kilometers</span> apart. Why?
-          </p>
-          <p class="display-copy">
-            We have high-resolution Mars Reconnaissance Orbiter imagery and a global MOLA 3D elevation model covering the same terrain. On paper, their outlines overlap by <strong class="mono" id="brief-iou-text">98.1%</strong>. On the ground, real ridges and shadows are shifted by kilometers. Before any scientific model can trust this data, we measure the drift honestly.
-          </p>
-        </div>
-
-        <div class="hud-row">
-          <section class="hud-panel hud-gap" aria-label="Resolution disparity summary">
-            <div class="hud-gap-copy">
-              <p class="hud-eyebrow mono">01 / THE SHARPNESS GAP</p>
-              <h2 class="hud-title">5.6m CTX Camera vs. 463m MOLA Elevation</h2>
-              <p class="hud-body">
-                An <strong class="mono" id="fact-ratio">82.4&times;</strong> resolution disparity. Comparing a crisp orbital photograph to coarse laser-altimeter cells is like lining up an aerial picture against a blocky Lego relief map.
-              </p>
-              <ul class="hud-bullets">
-                <li>Vertical relief: <span class="mono" id="fact-relief">1.528 km</span> valley-to-ridge drop</li>
-                <li>Footprint overlap: <span class="mono" id="fact-iou">98.12%</span> DEM IoU (vs. ODE archive)</li>
-                <li>Measured bounds: <span class="mono" id="fact-bounds">20.00&deg;&ndash;20.77&deg;N, 78.20&deg;&ndash;78.80&deg;E</span></li>
-              </ul>
-            </div>
-
-            <div class="hud-schematic" aria-hidden="true">
-              <svg viewBox="0 0 124 124" class="iou-svg">
-                <defs>
-                  <pattern id="molaGrid" width="12" height="12" patternUnits="userSpaceOnUse">
-                    <path d="M 12 0 L 0 0 0 12" fill="none" stroke="rgba(235,205,175,0.14)" stroke-width="0.7" />
-                  </pattern>
-                </defs>
-                <rect x="6" y="6" width="112" height="112" rx="4" fill="rgba(12,11,11,0.72)" stroke="rgba(235,205,175,0.22)" />
-                <rect x="10" y="10" width="104" height="104" fill="url(#molaGrid)" />
-                <rect x="28" y="22" width="68" height="72" fill="rgba(170,185,200,0.12)" stroke="rgba(205,216,228,0.65)" stroke-width="1.2" />
-                <rect x="20" y="30" width="68" height="72" fill="rgba(229,162,60,0.20)" stroke="#e5a23c" stroke-width="1.4" />
-              </svg>
-              <span class="schematic-cap mono" id="fact-iou-cap">Catalog area overlap: 98.1%</span>
-            </div>
-          </section>
-
-          <section class="hud-panel hud-ledger" aria-label="Active verification status and live shift heatmap">
-            <div class="hud-ledger-grid">
-              <div class="hud-ledger-copy">
-                <p class="hud-eyebrow mono">02 / FORENSIC EVIDENCE LEDGER</p>
-                <h2 class="hud-title">ACTIVE VERIFICATION STATUS</h2>
-                <ul class="mini-ledger" id="hero-mini-ledger">
-                  <li class="mini-row"><span class="ledger-flag is-true">TRUE</span><span>Raw CTX EDR integrity &amp; 43/43 catalog parity</span></li>
-                  <li class="mini-row"><span class="ledger-flag is-true">TRUE</span><span>Camera orientation: Unrotated confirmed</span></li>
-                  <li class="mini-row"><span class="ledger-flag is-false">FALSE</span><span>Pixel-level alignment: ~3.53 km edge drift</span></li>
-                  <li class="mini-row"><span class="ledger-flag is-false">FALSE</span><span>Spacecraft ground warping &amp; ISIS parity</span></li>
-                  <li class="mini-row"><span class="ledger-flag is-false">FALSE</span><span>Scientific processing approval (locked)</span></li>
-                </ul>
-              </div>
-
-              <div class="hud-heatmap-col">
-                <canvas id="hero-heatmap-canvas" width="128" height="128" aria-label="Live 17 by 17 edge correlation heatmap showing peak shift at dy -3, dx -7"></canvas>
-                <span class="schematic-cap mono" id="hero-hm-cap">Edge peak (dy=&minus;3, dx=&minus;7)</span>
-              </div>
-            </div>
-
-            <div class="hud-cta-stack">
-              <a href="/workbench" class="btn btn-primary btn-block">OPEN INTERACTIVE WORKBENCH &rarr;</a>
-              <a href="/guide" class="hud-sublink">Read the Plain-English Field Guide (every word decoded)</a>
-            </div>
-          </section>
-        </div>
+  <main>
+    <!-- BEAT 0: FULL-BLEED CINEMATIC ORBITAL HERO (100vh) -->
+    <section class="hero-orbital" id="beat-0" aria-labelledby="hero-title">
+      <div class="hero-canvas-layer" id="hero-parallax">
+        <canvas id="hero-horizon-canvas" aria-hidden="true"></canvas>
+        <div class="hero-scrim" aria-hidden="true"></div>
       </div>
 
-      <div class="telemetry-bar mono" aria-label="Active observation telemetry strip">
-        <div class="telemetry-bar-items">
-          <span>COORDINATES: <strong id="bar-coords">20.00&deg;N &ndash; 20.77&deg;N, 78.20&deg;E &ndash; 78.80&deg;E</strong></span>
-          <span class="bar-sep" aria-hidden="true">|</span>
-          <span>SENSOR: <strong>MRO CTX EDR (36.2 MB)</strong></span>
-          <span class="bar-sep" aria-hidden="true">|</span>
-          <span>DEM: <strong>MOLA MEG128 (463 m/px)</strong></span>
-          <span class="bar-sep" aria-hidden="true">|</span>
-          <span>DETECTED SHIFT: <strong id="bar-shift">~3.53 km</strong></span>
-        </div>
-        <a href="#live-evidence" class="scroll-cue">SCROLL FOR NARRATIVE STORY &darr;</a>
+      <div class="hero-content">
+        <p class="hero-kicker mono">MARS RECONNAISSANCE ORBITER &middot; ORBIT 000883 &middot; 20.4&deg;N, 78.5&deg;E</p>
+        <h1 class="hero-title" id="hero-title">Studying Redhead</h1>
+        <p class="hero-hook">
+          A 5.6-meter orbital photograph and a 3D laser elevation map overlap by <span class="mono hero-num" id="hero-iou">98.1%</span>. Yet their shadows sit <span class="mono hero-num" id="hero-drift">3.5 kilometers</span> apart.
+        </p>
+      </div>
+
+      <div class="hero-footer-bar">
+        <a href="#investigation" class="hero-scroll-cue">
+          <span>Scroll to investigate</span>
+          <span class="scroll-arrow" aria-hidden="true">&darr;</span>
+        </a>
+        <p class="hero-credit mono" id="hero-credit" hidden>
+          Orbital horizon: NASA/JPL-Caltech/ASU (Odyssey THEMIS PIA26557)
+        </p>
       </div>
     </section>
 
-    <div class="story-below">
-      <section id="live-evidence" class="dossier-section evidence-band" aria-labelledby="evidence-heading">
-        <div class="evidence-split">
-          <div class="evidence-intro">
-            <p class="eyebrow mono">LIVE MARS DATA FROM THIS PATCH</p>
-            <h2 class="section-title" id="evidence-heading">See the 82&times; sharpness mismatch and the 3.5 km ridge shift yourself</h2>
-            <p class="dossier-copy">
-              Nothing on this page is a mock chart. Both panels on the right are decoded live from <code>/api/v1/audits/ctx_mola_alignment</code>: the actual 2006 CTX orbital photograph averaged down to 101&times;79 cells alongside the MOLA 3D laser terrain lit from the exact 2006 Sun angle (azimuth 199.55&deg;, elevation 43.35&deg;).
+    <!-- BEATS 1 - 3: SCROLL-CHOREOGRAPHED VISUAL INVESTIGATION -->
+    <section class="scrolly-band" id="investigation" aria-label="Interactive Mars alignment investigation">
+      <div class="scrolly-grid">
+        <!-- Scrolling Narrative Column -->
+        <div class="scrolly-narrative">
+          <!-- Beat 1 -->
+          <article class="story-beat is-active" data-beat="1" id="beat-1">
+            <p class="beat-kicker mono">01 / THE SHARPNESS GAP</p>
+            <h2 class="beat-title">Two instruments, separated by an 82.4&times; leap in scale.</h2>
+            <p class="beat-body">
+              In October 2006, NASA&rsquo;s Context Camera (<strong class="accent-ctx">CTX</strong>) captured a razor-sharp grayscale strip across Mars&mdash;product <code id="story-product-id">T01_000883_2006_XI_20N281W</code>&mdash;at roughly <strong class="mono">5.6 meters</strong> per pixel. Years earlier, the Mars Orbiter Laser Altimeter (<strong class="accent-mola">MOLA</strong>) bounced laser pulses across the planet to build a global 3D terrain grid where every single cell spans <strong class="mono">463 meters</strong>.
             </p>
-            <p class="dossier-copy" style="margin-top: 10px;">
-              Toggle <strong>Best edge nudge</strong> to watch the dashed amber frame slide to the position where crater rims and ridges match best (+0.1812 &rarr; +0.2669), then open <a href="/workbench" class="inline-link">Chapter 02: The Workbench</a> to drag the swipe curtain and test every single pixel shift manually.
+            <p class="beat-body">
+              Comparing them directly is like laying a sharp aerial photograph of a canyon onto a coarse Lego relief model. One terrain cell swallows an <strong class="mono">82 &times; 82</strong> block of camera pixels. Before we can measure whether hills agree, we average the 7,169-line photograph down onto the same <strong class="mono" id="beat1-grid">101 &times; 79</strong> terrain patch spanning <strong class="mono" id="beat1-relief">1.528 km</strong> of vertical relief.
             </p>
-            <div class="brief-actions">
-              <div class="segmented" role="group" aria-label="Preview offset comparison">
-                <button type="button" class="seg-btn active" id="brief-btn-zero" aria-pressed="true">Raw position (0, 0)</button>
-                <button type="button" class="seg-btn" id="brief-btn-best" aria-pressed="false">Best edge nudge (&minus;3, &minus;7)</button>
+            <dl class="beat-metrics">
+              <div>
+                <dt>CTX camera pixel</dt>
+                <dd class="mono accent-ctx">~5.6 m</dd>
+              </div>
+              <div>
+                <dt>MOLA terrain cell</dt>
+                <dd class="mono accent-mola">463 m</dd>
+              </div>
+              <div>
+                <dt>Scale disparity</dt>
+                <dd class="mono" id="beat1-ratio">82.4&times;</dd>
+              </div>
+            </dl>
+          </article>
+
+          <!-- Beat 2 -->
+          <article class="story-beat" data-beat="2" id="beat-2">
+            <p class="beat-kicker mono">02 / DARK SAND VS. REAL SHADOWS</p>
+            <h2 class="beat-title">Flat volcanic dust mimics shadows&mdash;until you look only at slopes.</h2>
+            <p class="beat-body">
+              A 3D laser map knows nothing about color or rock dust; it only knows height. To compare it with a real photograph, we shine a virtual Sun onto the MOLA heights from the exact 2006 flyover angle (<span class="mono" id="beat2-sun">azimuth 199.55&deg;, elevation 43.35&deg;</span>) to predict where sunlit slopes and dark shadows should fall.
+            </p>
+            <p class="beat-body">
+              Raw brightness already finds a positive match (<span class="mono" id="beat2-raw-zero">+0.1488</span>), yet broad sheets of dark basalt sand trick the brightness score into seeing false shadows. Switching to <strong>edge and slope gradients</strong> strips out flat surface color so only steep crater rims and ridges remain&mdash;lifting our zero-shift agreement immediately to <strong class="mono accent-ctx" id="beat2-edge-zero">+0.1812</strong>.
+            </p>
+            <div class="beat-inline-control">
+              <span class="ctrl-micro mono">Try toggling the stage live:</span>
+              <div class="pill-toggle" role="group" aria-label="Beat 2 comparison view">
+                <button type="button" class="pill-btn" data-beat2-mode="raw" aria-pressed="false">Raw Brightness</button>
+                <button type="button" class="pill-btn active" data-beat2-mode="edge" aria-pressed="true">Edge Gradients</button>
               </div>
             </div>
-          </div>
+          </article>
 
-          <div class="evidence-viewer">
-            <div id="brief-loading" class="brief-skel" aria-live="polite" aria-busy="true">
-              Loading real T01 &amp; MOLA rasters from <code>/api/v1/audits/ctx_mola_alignment</code>&hellip;
-            </div>
-            <div id="brief-error" class="brief-notice brief-notice-error" role="alert" hidden>
-              <p id="brief-error-msg">Could not load live Mars rasters.</p>
-              <button type="button" class="btn btn-sm" id="brief-retry">Retry</button>
-            </div>
-            <div id="brief-empty" class="brief-notice" hidden>
-              <p>Diagnostic artifact not generated yet. Run <code>python -m src.pipeline.mro_ctx_mola_alignment_diagnostic</code> and reload.</p>
-            </div>
-            <div id="brief-canvas-wrap" class="evidence-canvas-wrap" hidden>
-              <canvas id="brief-preview-canvas" aria-label="Side-by-side preview of the Mars CTX photograph and MOLA 3D hillshade"></canvas>
-              <div class="evidence-caption-row mono">
-                <span>Left: MRO CTX photo (shrunk 82&times;)</span>
-                <span id="brief-shift-caption">Shift: (0, 0) &middot; edge corr +0.1812</span>
-                <span>Right: MOLA 3D hillshade</span>
+          <!-- Beat 3 -->
+          <article class="story-beat" data-beat="3" id="beat-3">
+            <p class="beat-kicker mono">03 / THE 3.53 KM DRIFT</p>
+            <h2 class="beat-title">Catalog boxes overlap by 98.1%. Real ridges sit kilometers off.</h2>
+            <p class="beat-body">
+              On paper, our modeled ground outline agrees with NASA&rsquo;s archived footprint by <strong class="mono" id="beat3-iou">98.12%</strong>. Most dashboards would stamp a green checkmark on that number and feed the patch straight into machine-learning models.
+            </p>
+            <p class="beat-body">
+              Instead, we tested every pixel shift across a <strong class="mono">17 &times; 17</strong> search grid. Watch the amber CTX ridges slide across the cyan MOLA slopes on the right: correlation climbs from <span class="mono" id="beat3-zero">+0.1812</span> to its peak <strong class="mono accent-ctx" id="beat3-peak">+0.2669</strong> at <strong class="mono" id="beat3-shift">dy = &minus;3, dx = &minus;7</strong>&mdash;roughly <strong class="mono" id="beat3-km">3.53 kilometers</strong> away&mdash;because this coarse bounding-box test has not yet been warped for true spacecraft viewing tilt.
+            </p>
+            <div class="beat-inline-control">
+              <span class="ctrl-micro mono">Inspect the shift motion:</span>
+              <div class="pill-toggle" role="group" aria-label="Beat 3 shift demonstration">
+                <button type="button" class="pill-btn" data-beat3-pos="zero" aria-pressed="false">Zero (0, 0)</button>
+                <button type="button" class="pill-btn active" data-beat3-pos="peak" aria-pressed="true">Peak (&minus;3, &minus;7)</button>
+                <button type="button" class="pill-btn" id="btn-replay-drift">Replay slide</button>
               </div>
             </div>
+          </article>
+        </div>
+
+        <!-- Sticky Live Visual Stage -->
+        <aside class="scrolly-stage-col" aria-label="Live Martian data visual stage">
+          <div class="sticky-stage">
+            <div class="stage-header">
+              <div class="stage-step-pills" role="tablist" aria-label="Select story visual beat">
+                <button type="button" class="step-pill active" data-jump-beat="1" role="tab" aria-selected="true"><span class="mono">01</span> Scale</button>
+                <button type="button" class="step-pill" data-jump-beat="2" role="tab" aria-selected="false"><span class="mono">02</span> Slopes</button>
+                <button type="button" class="step-pill" data-jump-beat="3" role="tab" aria-selected="false"><span class="mono">03</span> 3.5 km Drift</button>
+              </div>
+              <span class="stage-live-tag mono" id="stage-live-status">Live API raster</span>
+            </div>
+
+            <div class="stage-canvas-shell">
+              <div id="stage-loading" class="stage-state" aria-live="polite" aria-busy="true">
+                <div class="stage-skel-box"></div>
+                <p class="mono">Decoding real T01 &amp; MOLA rasters from /api/v1/audits/ctx_mola_alignment&hellip;</p>
+              </div>
+
+              <div id="stage-error" class="stage-state stage-state-error" role="alert" hidden>
+                <p class="state-heading">Unable to load live Mars data</p>
+                <p id="stage-error-msg">The read-only API did not return a valid diagnostic bundle.</p>
+                <button type="button" class="btn btn-terracotta btn-sm" id="btn-stage-retry">Retry</button>
+              </div>
+
+              <div id="stage-empty" class="stage-state" hidden>
+                <p class="state-heading">Diagnostic bundle not generated</p>
+                <p>Run <code>python -m src.pipeline.mro_ctx_mola_alignment_diagnostic</code> and reload.</p>
+              </div>
+
+              <canvas id="story-canvas" hidden aria-label="Live visualization of Mars CTX photograph, MOLA elevation, edge gradients, and 3.53 kilometer alignment shift"></canvas>
+            </div>
+
+            <div class="stage-caption-bar">
+              <p class="stage-caption-text" id="stage-caption">
+                Side-by-side real data: MRO CTX photograph (shrunk 82.4&times;) beside MOLA MEG128 3D elevation relief.
+              </p>
+              <span class="stage-readout mono" id="stage-readout">101&times;79 &middot; 1.528 km relief</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- BEAT 4: THE HONEST VERDICT & VERIFICATION LEDGER -->
+    <section class="verdict-section" id="beat-4" aria-labelledby="verdict-heading">
+      <div class="verdict-inner">
+        <div class="verdict-intro">
+          <p class="beat-kicker mono">04 / THE HONEST VERDICT</p>
+          <h2 class="verdict-title" id="verdict-heading">Real signal detected. Scientific approval stays locked.</h2>
+          <p class="beat-body">
+            We confirmed raw bit-level file integrity (<code>0x9FD7A4D6</code>), matched all <strong class="mono">43 / 43</strong> archive rows in <code>MROX_0005</code>, and proved the camera strip is right-side up. The shadow and slope correlation is unmistakably real&mdash;yet a ~3.5 km residual offset remains without spacecraft-warped projection and independent USGS ISIS parity.
+          </p>
+          <p class="beat-body">
+            In <strong>Studying Redhead</strong>, an incomplete proof never receives a green badge. Both <code>ctx_mola_alignment_verified</code> and <code>scientific_processing_approved</code> remain visibly <code>false</code> across the API and interface until the pixels themselves agree.
+          </p>
+
+          <div class="verdict-lock-banner" role="status">
+            <span class="status-pill status-pill-false mono">FALSE</span>
+            <div>
+              <strong class="mono">scientific_processing_approved = false</strong>
+              <p>Downstream anomaly detection and terrain tile certification are intentionally blocked at the API layer.</p>
+            </div>
           </div>
         </div>
-      </section>
 
-      <section class="dossier-section" aria-labelledby="barriers-heading">
-        <div class="section-intro">
-          <p class="eyebrow mono">WHY ALIGNMENT IS HARD</p>
-          <h2 class="section-title" id="barriers-heading">Three obstacles standing between a Mars photo and a 3D map</h2>
+        <div class="verdict-ledger-wrap" aria-label="Live verification ledger">
+          <div class="ledger-header-row">
+            <h3 class="ledger-heading">Live Verification Ledger</h3>
+            <span class="mono ledger-tally" id="verdict-tally">3 verified &middot; 4 open</span>
+          </div>
+          <ul class="verdict-ledger" id="verdict-ledger-list">
+            <li class="verdict-row">
+              <span class="status-pill status-pill-true mono">TRUE</span>
+              <div>
+                <div class="verdict-label">Loading live checks from /api/v1/audits/ctx_mola_alignment&hellip;</div>
+              </div>
+            </li>
+          </ul>
         </div>
+      </div>
 
-        <ol class="barrier-list">
-          <li class="barrier-row">
-            <div class="barrier-index mono">01</div>
-            <div class="barrier-head">
-              <h3>The 82&times; sharpness mismatch</h3>
-              <p class="mono barrier-metric">5.6 m/px camera vs. 463 m/px terrain</p>
-            </div>
-            <div class="barrier-body">
-              <p>
-                Every pixel in the CTX camera strip covers roughly the width of a backyard (~5.6 meters). Every cell in the global MOLA 3D map covers nearly five football fields (~463 meters). Before checking whether hills line up, we have to average the photograph down to the terrain&rsquo;s coarse grid so the two instruments speak the same spatial scale.
-              </p>
-            </div>
-          </li>
-
-          <li class="barrier-row">
-            <div class="barrier-index mono">02</div>
-            <div class="barrier-head">
-              <h3>Dark sand masquerades as shadows</h3>
-              <p class="mono barrier-metric">Brightness +0.1488 vs. Edges +0.1812</p>
-            </div>
-            <div class="barrier-body">
-              <p>
-                A 3D terrain map only knows elevation, so we shine a virtual Sun on it from the 2006 flyover angle to predict sunlit slopes and shadows. Real Mars, however, has flat sheets of dark volcanic sand right next to bright dust. Comparing <strong>edges and slopes</strong> strips out flat dust color and sharpens our real topographic match.
-              </p>
-            </div>
-          </li>
-
-          <li class="barrier-row">
-            <div class="barrier-index mono">03</div>
-            <div class="barrier-head">
-              <h3>98% outline overlap is not pixel proof</h3>
-              <p class="mono barrier-metric">IoU 0.9812 &middot; Verified = false</p>
-            </div>
-            <div class="barrier-body">
-              <p>
-                Catalog metadata says our footprint box overlaps NASA&rsquo;s published outline by ~98.1%. Most dashboards would display a green badge and stop. When we test the actual pixels, though, the strongest ridge match sits ~3.5 to 4.3 km off because the strip has not yet been warped for spacecraft tilt and viewing angle. That is why <code>ctx_mola_alignment_verified</code> stays honestly <code>false</code>.
-              </p>
-            </div>
-          </li>
-        </ol>
-      </section>
-
-      <footer class="chapter-footer" aria-label="Next chapters">
-        <div class="chapter-footer-copy">
-          <p class="eyebrow mono">CONTINUE THE INVESTIGATION</p>
-          <p class="footer-lead">Step into the interactive Workbench to scrub between the Mars photograph and 3D terrain shadows, or jump to the Field Guide where every technical word is explained with everyday analogies.</p>
+      <!-- Bold Chapter Handoff -->
+      <div class="handoff-band">
+        <div class="handoff-copy">
+          <p class="beat-kicker mono">NEXT CHAPTER</p>
+          <h2 class="handoff-title">Don&rsquo;t take our word for it&mdash;nudge the Mars pixels yourself.</h2>
+          <p class="handoff-sub">
+            Step into the interactive Workbench to swipe across the real CTX photograph and 3D hillshade, click any cell in the 17&times;17 correlation heatmap, and inspect the raw read-only NASA audit payloads.
+          </p>
         </div>
-        <div class="chapter-footer-links">
-          <a href="/workbench" class="btn btn-primary">Chapter 02: Open the Workbench &rarr;</a>
-          <a href="/guide" class="btn">Chapter 03: Field Guide &amp; Decoder</a>
+        <div class="handoff-actions">
+          <a href="/workbench" class="btn btn-terracotta btn-lg">Enter Chapter 02: The Workbench &rarr;</a>
+          <a href="/guide" class="btn btn-outline btn-lg">Read Chapter 03: Visual Field Guide</a>
         </div>
-      </footer>
-    </div>
+      </div>
+    </section>
   </main>
 
   <script src="/workbench/assets/problem.js"></script>
