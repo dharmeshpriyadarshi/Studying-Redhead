@@ -4,37 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>03 / Field Guide &amp; Conclusions &mdash; Studying Redhead</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314181c'/%3E%3Crect x='4' y='4' width='8' height='8' rx='1' fill='%23d97736'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e5a23c' stroke-width='1.8'%3E%3Cpolygon points='12,2 21,7 21,17 12,22 3,17 3,7'/%3E%3Cline x1='12' y1='2' x2='12' y2='22'/%3E%3Cline x1='3' y1='7' x2='21' y2='17'/%3E%3Cline x1='21' y1='7' x2='3' y2='17'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/workbench/assets/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-identity">
-      <div class="brand-row">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <a href="/" class="brand-name brand-link">Studying Redhead</a>
-        <span class="sep" aria-hidden="true">/</span>
-        <span class="product-id mono" id="header-product-id">T01_000883_2006_XI_20N281W</span>
-      </div>
-      <p class="topbar-sub">Plain-English field guide, Page 2 word-by-word decoder &amp; scientific conclusions</p>
+      <a href="/" class="brand-lockup" aria-label="Studying Redhead home">
+        <svg class="brand-glyph" viewBox="0 0 28 28" aria-hidden="true">
+          <polygon points="14,2 25,8 25,20 14,26 3,20 3,8" />
+          <polyline points="3,8 14,14 25,8" />
+          <line x1="14" y1="14" x2="14" y2="26" />
+          <polyline points="14,2 8.5,17 25,20" />
+          <polyline points="14,2 19.5,17 3,20" />
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-name">STUDYING REDHEAD</span>
+          <span class="topbar-sub mono">PLAIN-ENGLISH FIELD GUIDE &amp; CONCLUSIONS</span>
+        </div>
+      </a>
     </div>
 
     <nav class="chapter-nav" aria-label="Investigation chapters">
-      <a href="/" class="chapter-link"><span class="mono ch-num">01</span> The Problem</a>
-      <a href="/workbench" class="chapter-link"><span class="mono ch-num">02</span> The Workbench</a>
-      <a href="/guide" class="chapter-link active" aria-current="page"><span class="mono ch-num">03</span> Field Guide</a>
+      <a href="/" class="chapter-link"><span class="mono ch-num">01 /</span> The Problem</a>
+      <a href="/workbench" class="chapter-link"><span class="mono ch-num">02 /</span> The Workbench</a>
+      <a href="/guide" class="chapter-link active" aria-current="page"><span class="mono ch-num">03 /</span> Field Guide</a>
+      <a href="/workbench#research-api" class="chapter-link"><span class="mono ch-num">04 /</span> Research API</a>
     </nav>
 
     <div class="topbar-actions">
-      <span class="status-tag status-unverified" id="global-alignment-badge">
+      <span class="status-tag status-unverified mono" id="global-alignment-badge">
         <span class="dot" aria-hidden="true"></span>
-        Alignment unverified
+        ALIGNMENT UNVERIFIED
       </span>
+      <a href="/workbench" class="btn btn-primary">ENTER WORKBENCH</a>
     </div>
   </header>
 
   <main class="shell guide-shell">
-    <!-- Sticky left index & instant filter -->
     <aside class="guide-sidebar" aria-label="Field guide contents and filter">
       <div class="guide-filter-box">
         <label for="guide-filter" class="ctrl-label">Filter decoder terms</label>
@@ -71,13 +78,12 @@
       </div>
     </aside>
 
-    <!-- Main readable narrative + decoder -->
     <article class="guide-content">
       <section id="story-summary" class="guide-section">
-        <p class="eyebrow mono">CHAPTER 03 &middot; FIELD GUIDE &amp; CONCLUSIONS</p>
+        <p class="chapter-pill mono">CHAPTER 03 // FIELD GUIDE &amp; CONCLUSIONS</p>
         <h1 class="dossier-title">Every word, number, and chart on the workbench&mdash;explained in plain English.</h1>
         <p class="dossier-lead">
-          Planetary software is famous for burying simple physical ideas under NASA acronyms. This guide decodes every single label you saw on <a href="/workbench" class="inline-link">Page 02</a> using everyday analogies and the exact numbers measured from our local Mars dataset.
+          Planetary software is famous for burying simple physical ideas under NASA acronyms. This guide decodes every single label you saw on <a href="/workbench" class="inline-link">Page 02</a> using everyday analogies and the exact numbers measured from our local Mars dataset (<code id="header-product-id">T01_000883_2006_XI_20N281W</code>).
         </p>
 
         <div class="story-steps">
@@ -99,7 +105,6 @@
         </div>
       </section>
 
-      <!-- PART II: COMPLETE PAGE-2 WORD-BY-WORD DECODER -->
       <section class="guide-section" aria-labelledby="decoder-heading">
         <div class="section-intro">
           <p class="eyebrow mono">PART II &middot; COMPLETE PAGE 2 DECODER</p>
@@ -161,8 +166,8 @@
               <h3>Shift Correlation Surface (17&times;17 Heatmap)</h3>
               <span class="entry-live mono" data-live="corr_summary">Photo +0.2607 &middot; Edges +0.2669</span>
             </div>
-            <p><strong>Plain English:</strong> <strong>Correlation</strong> is a match score from <code>&minus;1.0</code> to <code>+1.0</code>. Zero means random noise; positive means bright sunlit slopes in the photo agree with bright sunlit slopes on the 3D terrain; negative means they are inverted. The <strong>17&times;17 heatmap</strong> tests sliding the photo up to 8 terrain pixels in every direction (289 positions total) and colors strong matches warm ochre and mismatches cool slate-blue.</p>
-            <p class="analogy"><strong>Analogy:</strong> Playing &ldquo;hotter or colder&rdquo; while sliding a transparent photocopy over a map&mdash;the brightest orange square on the 17&times;17 grid is the warmest spot where ridges line up best.</p>
+            <p><strong>Plain English:</strong> <strong>Correlation</strong> is a match score from <code>&minus;1.0</code> to <code>+1.0</code>. Zero means random noise; positive means bright sunlit slopes in the photo agree with bright sunlit slopes on the 3D terrain; negative means they are inverted. The <strong>17&times;17 heatmap</strong> tests sliding the photo up to 8 terrain pixels in every direction (289 positions total) and colors strong matches warm amber and mismatches cool slate-blue.</p>
+            <p class="analogy"><strong>Analogy:</strong> Playing &ldquo;hotter or colder&rdquo; while sliding a transparent photocopy over a map&mdash;the brightest amber square on the 17&times;17 grid is the warmest spot where ridges line up best.</p>
           </section>
 
           <section class="glossary-entry" id="term-shift-offset" data-keywords="dy dx offset shift km nudge -7 -6 -3 north south east west">
@@ -206,7 +211,7 @@
               <h3>Workbench Controls: Swipe, Blend, Flip, Grid &amp; Bounds</h3>
               <span class="entry-live mono">4 view modes &middot; 2 grid modes</span>
             </div>
-            <p><strong>Plain English:</strong> <strong>Swipe</strong> lets you peel one layer across the other with a draggable curtain. <strong>Blend</strong> makes the Mars photo semi-transparent over the 3D shadows. <strong>Side-by-side</strong> syncs a hover crosshair across both maps at once. <strong>Manual flip</strong> swaps back and forth only when you press Space (no distracting auto-flashing). <strong>Grid: discrete</strong> shows the true blocky MOLA terrain cells honestly without artificial blurring, while <strong>Bounds: on</strong> draws a dashed ochre frame showing how far you shifted the photo.</p>
+            <p><strong>Plain English:</strong> <strong>Swipe</strong> lets you peel one layer across the other with a draggable curtain. <strong>Blend</strong> makes the Mars photo semi-transparent over the 3D shadows. <strong>Side-by-side</strong> syncs a hover crosshair across both maps at once. <strong>Manual flip</strong> swaps back and forth only when you press Space (no distracting auto-flashing). <strong>Grid: discrete</strong> shows the true blocky MOLA terrain cells honestly without artificial blurring, while <strong>Bounds: on</strong> draws a dashed amber frame showing how far you shifted the photo.</p>
             <p class="analogy"><strong>Analogy:</strong> A digital light-table with four ways to compare two stacked transparencies without ever hiding how coarse the underlying grid really is.</p>
           </section>
 
@@ -239,7 +244,6 @@
         </div>
       </section>
 
-      <!-- PART III: CONCLUSIONS & NEXT STEPS -->
       <section id="conclusions" class="guide-section" aria-labelledby="conclusions-heading">
         <div class="section-intro">
           <p class="eyebrow mono">PART III &middot; WHAT WE CONCLUDE</p>
@@ -287,7 +291,7 @@
           </div>
           <div class="chapter-footer-links">
             <a href="/" class="btn">&larr; Chapter 01: The Problem</a>
-            <a href="/workbench" class="btn btn-accent">Chapter 02: Return to Workbench &rarr;</a>
+            <a href="/workbench" class="btn btn-primary">Chapter 02: Return to Workbench &rarr;</a>
           </div>
         </footer>
       </section>

@@ -163,7 +163,7 @@
   function heatmapColor(val, domainAbs) {
     const clamped = Math.max(-domainAbs, Math.min(domainAbs, val));
     const norm = clamped / domainAbs;
-    const base = [26, 32, 38];
+    const base = [26, 23, 22];
     if (norm < 0) {
       const u = -norm;
       const target = [59, 99, 137];
@@ -171,12 +171,12 @@
     }
     if (norm < 0.65) {
       const u = norm / 0.65;
-      const mid = [217, 119, 54];
+      const mid = [229, 162, 60];
       return `rgb(${Math.round(base[0] + (mid[0] - base[0]) * u)}, ${Math.round(base[1] + (mid[1] - base[1]) * u)}, ${Math.round(base[2] + (mid[2] - base[2]) * u)})`;
     }
     const u = (norm - 0.65) / 0.35;
-    const mid = [217, 119, 54];
-    const peak = [240, 163, 94];
+    const mid = [229, 162, 60];
+    const peak = [252, 222, 156];
     return `rgb(${Math.round(mid[0] + (peak[0] - mid[0]) * u)}, ${Math.round(mid[1] + (peak[1] - mid[1]) * u)}, ${Math.round(mid[2] + (peak[2] - mid[2]) * u)})`;
   }
 
@@ -246,7 +246,7 @@
 
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#0a0d0f";
+    ctx.fillStyle = "#0a0909";
     ctx.fillRect(0, 0, targetW, targetH);
 
     // Matches Python _shift_surface: src[r, c] vs dst[r - dy, c - dx]
@@ -292,7 +292,7 @@
           ctx.stroke();
         }
         if (showShiftedFrame && (state.dx !== 0 || state.dy !== 0)) {
-          ctx.strokeStyle = "#d97736";
+          ctx.strokeStyle = "#e5a23c";
           ctx.setLineDash([5, 4]);
           ctx.lineWidth = 1.5;
           const ox = shiftColPx * cellW;
@@ -335,7 +335,7 @@
       drawOverlayHelpers(leftX, topY, imgW, imgH, false);
       drawOverlayHelpers(rightX, topY, imgW, imgH, true);
 
-      ctx.fillStyle = "#252d36";
+      ctx.fillStyle = "#2a2422";
       ctx.fillRect(halfW, 0, gap, targetH);
 
       state.drawBox = { x: leftX, y: topY, w: imgW, h: imgH, side: true, rightX };
@@ -391,7 +391,7 @@
         const cx = bx + (col + 0.5) * cellW;
         const cy = by + (state.rows - 1 - row + 0.5) * cellH;
         ctx.save();
-        ctx.strokeStyle = "rgba(240, 161, 106, 0.9)";
+        ctx.strokeStyle = "rgba(243, 184, 86, 0.92)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(bx, Math.round(cy) + 0.5);
@@ -474,10 +474,10 @@
     const aY = surf.shifts.indexOf(state.dy);
     const aX = surf.shifts.indexOf(state.dx);
     if (aY >= 0 && aX >= 0) {
-      ctx.strokeStyle = "#0a0d0f";
+      ctx.strokeStyle = "#0a0909";
       ctx.lineWidth = 3;
       ctx.strokeRect(aX * cell + 0.5, aY * cell + 0.5, cell - 1, cell - 1);
-      ctx.strokeStyle = "#f0a16a";
+      ctx.strokeStyle = "#f3b856";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(aX * cell + 0.5, aY * cell + 0.5, cell - 1, cell - 1);
     }
@@ -541,8 +541,8 @@
       `MRO CTX vs. MOLA MEG128 (${d.grid_dimensions.rows}\u00d7${d.grid_dimensions.cols} patch \u00b7 ${d.grid_dimensions.mola_scale_km_per_px} km/px \u00b7 ~${d.grid_dimensions.resolution_ratio_approx}\u00d7 ratio)`;
 
     const verified = d.ctx_mola_alignment_verified === true;
-    els["global-alignment-badge"].className = `status-tag ${verified ? "status-ok" : "status-unverified"}`;
-    els["global-alignment-badge"].innerHTML = `<span class="dot" aria-hidden="true"></span>${verified ? "Alignment verified" : "Alignment unverified"}`;
+    els["global-alignment-badge"].className = `status-tag mono ${verified ? "status-ok" : "status-unverified"}`;
+    els["global-alignment-badge"].innerHTML = `<span class="dot" aria-hidden="true"></span>${verified ? "ALIGNMENT VERIFIED" : "ALIGNMENT UNVERIFIED"}`;
 
     const rows = [
       ["Photo vs. hillshade", d.correlations.brightness_vs_hillshade],

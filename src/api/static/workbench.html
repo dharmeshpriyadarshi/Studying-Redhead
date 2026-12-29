@@ -4,39 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>02 / The Workbench &mdash; Studying Redhead</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314181c'/%3E%3Crect x='4' y='4' width='8' height='8' rx='1' fill='%23d97736'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e5a23c' stroke-width='1.8'%3E%3Cpolygon points='12,2 21,7 21,17 12,22 3,17 3,7'/%3E%3Cline x1='12' y1='2' x2='12' y2='22'/%3E%3Cline x1='3' y1='7' x2='21' y2='17'/%3E%3Cline x1='21' y1='7' x2='3' y2='17'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/workbench/assets/styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-identity">
-      <div class="brand-row">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <a href="/" class="brand-name brand-link">Studying Redhead</a>
-        <span class="sep" aria-hidden="true">/</span>
-        <span class="product-id mono" id="header-product-id">Loading product&hellip;</span>
-        <a class="term-help" href="/guide#term-product-id" title="What is T01_000883_2006_XI_20N281W?">?</a>
-      </div>
-      <p class="topbar-sub" id="header-subtitle">Read-only MRO CTX &harr; MOLA MEG128 alignment inspection</p>
+      <a href="/" class="brand-lockup" aria-label="Studying Redhead home">
+        <svg class="brand-glyph" viewBox="0 0 28 28" aria-hidden="true">
+          <polygon points="14,2 25,8 25,20 14,26 3,20 3,8" />
+          <polyline points="3,8 14,14 25,8" />
+          <line x1="14" y1="14" x2="14" y2="26" />
+          <polyline points="14,2 8.5,17 25,20" />
+          <polyline points="14,2 19.5,17 3,20" />
+        </svg>
+        <div class="brand-copy">
+          <span class="brand-name">STUDYING REDHEAD</span>
+          <span class="topbar-sub mono" id="header-subtitle">MRO CTX // MOLA MEG128 ALIGNMENT INVESTIGATION</span>
+        </div>
+      </a>
     </div>
 
     <nav class="chapter-nav" aria-label="Investigation chapters">
-      <a href="/" class="chapter-link"><span class="mono ch-num">01</span> The Problem</a>
-      <a href="/workbench" class="chapter-link active" aria-current="page"><span class="mono ch-num">02</span> The Workbench</a>
-      <a href="/guide" class="chapter-link"><span class="mono ch-num">03</span> Field Guide</a>
+      <a href="/" class="chapter-link"><span class="mono ch-num">01 /</span> The Problem</a>
+      <a href="/workbench" class="chapter-link active" aria-current="page"><span class="mono ch-num">02 /</span> The Workbench</a>
+      <a href="/guide" class="chapter-link"><span class="mono ch-num">03 /</span> Field Guide</a>
+      <a href="#research-api" class="chapter-link"><span class="mono ch-num">04 /</span> Research API</a>
     </nav>
 
     <div class="topbar-actions">
-      <span class="status-tag status-unverified" id="global-alignment-badge">
+      <span class="status-tag status-unverified mono" id="global-alignment-badge">
         <span class="dot" aria-hidden="true"></span>
-        Alignment unverified
+        ALIGNMENT UNVERIFIED
       </span>
-      <button type="button" class="btn" id="btn-reload">Reload data</button>
+      <button type="button" class="btn btn-ghost" id="btn-reload">RELOAD DATA</button>
     </div>
   </header>
 
   <main class="shell">
-    <!-- Loading state -->
     <section id="state-loading" class="state-loading" aria-live="polite" aria-busy="true">
       <div class="skel-stage">
         <div class="skel-bar"></div>
@@ -49,16 +54,14 @@
       </div>
     </section>
 
-    <!-- Error state -->
     <section id="state-error" class="state-panel state-error" role="alert" hidden>
       <h1 class="state-title">Could not load alignment diagnostic</h1>
       <p class="state-copy" id="error-message">The read-only API did not return a valid diagnostic bundle.</p>
       <div class="state-actions">
-        <button type="button" class="btn btn-accent" id="btn-retry">Retry request</button>
+        <button type="button" class="btn btn-primary" id="btn-retry">Retry request</button>
       </div>
     </section>
 
-    <!-- Empty state -->
     <section id="state-empty" class="state-panel" hidden>
       <h1 class="state-title">No diagnostic raster layers available</h1>
       <p class="state-copy">Generate <code>artifacts/ctx_ode/ctx_mola_alignment_diagnostic.json</code> via <code>python -m src.pipeline.mro_ctx_mola_alignment_diagnostic</code> and reload.</p>
@@ -67,18 +70,17 @@
       </div>
     </section>
 
-    <!-- Active Workbench -->
     <div id="workbench-content" hidden>
-      <!-- Plain-English orientation banner -->
       <div class="guide-ribbon">
         <p class="guide-ribbon-text">
-          <strong>How to read this screen:</strong> Drag the orange divider to compare the Mars photo against 3D terrain shadows, then click <strong>Best edge</strong> or any square in the heatmap on the right. Every <span class="term-help term-help-inline" aria-hidden="true">?</span> jumps straight to a plain-English explanation in <a href="/guide" class="inline-link">Chapter 03: Field Guide</a>.
+          <span class="mono ribbon-product" id="header-product-id">T01_000883_2006_XI_20N281W</span>
+          <a class="term-help" href="/guide#term-product-id" title="What is T01_000883_2006_XI_20N281W?">?</a>
+          &middot; Drag the amber divider to compare the Mars photo against 3D terrain shadows, or click any square in the 17&times;17 heatmap. Every <span class="term-help term-help-inline" aria-hidden="true">?</span> jumps to <a href="/guide" class="inline-link">Chapter 03: Field Guide</a>.
         </p>
         <a href="/guide" class="btn btn-sm">Open full decoder &rarr;</a>
       </div>
 
       <div class="workbench-grid">
-        <!-- PRIMARY STAGE: Spatial comparison canvas -->
         <section class="stage" aria-label="CTX and MOLA spatial comparison">
           <div class="stage-toolbar">
             <div class="inline-control">
@@ -127,7 +129,6 @@
             </div>
           </div>
 
-          <!-- Context control bar directly under stage -->
           <div class="stage-controls">
             <div class="control-group" id="mode-control-swipe">
               <label for="range-swipe" class="ctrl-label">Swipe <span class="mono" id="val-swipe">50%</span></label>
@@ -153,7 +154,6 @@
             </div>
           </div>
 
-          <!-- Live cursor telemetry strip -->
           <dl class="telemetry-strip" aria-label="Cursor and active offset telemetry">
             <div>
               <dt>Cursor Lat / Lon</dt>
@@ -186,9 +186,7 @@
           </p>
         </section>
 
-        <!-- DIAGNOSTIC RAIL: Heatmap + Tables + Ledger -->
         <aside class="rail" aria-label="Alignment diagnostics and verification ledger">
-          <!-- Band 1: Shift Correlation Heatmap -->
           <section class="rail-band">
             <div class="band-head">
               <div>
@@ -230,7 +228,7 @@
                   <span class="mono" id="hm-max">+0.30</span>
                 </div>
 
-                <p class="hm-key-note">White outline: peak &middot; Ochre ring: active offset &middot; Crosshair: (0, 0)</p>
+                <p class="hm-key-note">White outline: peak &middot; Amber ring: active offset &middot; Crosshair: (0, 0)</p>
 
                 <div class="nudge-arrows">
                   <span class="ctrl-label">Fine nudge (1 terrain px)</span>
@@ -260,7 +258,6 @@
             </div>
           </section>
 
-          <!-- Band 2: Orientation check & geometry context -->
           <section class="rail-band">
             <h2 class="band-title">Orientation sanity check <a class="term-help" href="/guide#term-orientation" title="Why test flips and 90-degree rotations?">?</a></h2>
             <p class="band-sub">Unrotated CTX against MOLA hillshade beats flips and 90&deg; turns.</p>
@@ -281,7 +278,6 @@
             <dl class="kv-grid" id="kv-terrain"></dl>
           </section>
 
-          <!-- Band 3: Honest Verification Ledger -->
           <section class="rail-band">
             <div class="band-head">
               <div>
@@ -304,8 +300,7 @@
         </aside>
       </div>
 
-      <!-- Lower band: Real API / Provenance Explorer -->
-      <section class="api-section" aria-label="Read-only research API explorer">
+      <section id="research-api" class="api-section" aria-label="Read-only research API explorer">
         <div class="api-head">
           <div class="tablist" role="tablist" aria-label="Research API views">
             <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="context">Reference notes</button>
@@ -356,7 +351,7 @@
         </div>
         <div class="chapter-footer-links">
           <a href="/" class="btn">&larr; Chapter 01: The Problem</a>
-          <a href="/guide" class="btn btn-accent">Chapter 03: Field Guide &amp; Conclusions &rarr;</a>
+          <a href="/guide" class="btn btn-primary">Chapter 03: Field Guide &amp; Conclusions &rarr;</a>
         </div>
       </footer>
     </div>
