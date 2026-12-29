@@ -163,20 +163,20 @@
   function heatmapColor(val, domainAbs) {
     const clamped = Math.max(-domainAbs, Math.min(domainAbs, val));
     const norm = clamped / domainAbs;
-    const base = [26, 23, 22];
+    const base = [19, 22, 31];
     if (norm < 0) {
       const u = -norm;
-      const target = [59, 99, 137];
+      const target = [56, 128, 150];
       return `rgb(${Math.round(base[0] + (target[0] - base[0]) * u)}, ${Math.round(base[1] + (target[1] - base[1]) * u)}, ${Math.round(base[2] + (target[2] - base[2]) * u)})`;
     }
     if (norm < 0.65) {
       const u = norm / 0.65;
-      const mid = [229, 162, 60];
+      const mid = [226, 122, 67];
       return `rgb(${Math.round(base[0] + (mid[0] - base[0]) * u)}, ${Math.round(base[1] + (mid[1] - base[1]) * u)}, ${Math.round(base[2] + (mid[2] - base[2]) * u)})`;
     }
     const u = (norm - 0.65) / 0.35;
-    const mid = [229, 162, 60];
-    const peak = [252, 222, 156];
+    const mid = [226, 122, 67];
+    const peak = [242, 169, 59];
     return `rgb(${Math.round(mid[0] + (peak[0] - mid[0]) * u)}, ${Math.round(mid[1] + (peak[1] - mid[1]) * u)}, ${Math.round(mid[2] + (peak[2] - mid[2]) * u)})`;
   }
 
@@ -246,7 +246,7 @@
 
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#0a0909";
+    ctx.fillStyle = "#080A0F";
     ctx.fillRect(0, 0, targetW, targetH);
 
     // Matches Python _shift_surface: src[r, c] vs dst[r - dy, c - dx]
@@ -292,7 +292,7 @@
           ctx.stroke();
         }
         if (showShiftedFrame && (state.dx !== 0 || state.dy !== 0)) {
-          ctx.strokeStyle = "#e5a23c";
+          ctx.strokeStyle = "#F2A93B";
           ctx.setLineDash([5, 4]);
           ctx.lineWidth = 1.5;
           const ox = shiftColPx * cellW;
@@ -316,7 +316,7 @@
       ctx.lineTo(bx + barPx, by);
       ctx.stroke();
       ctx.fillStyle = "#e6ebf0";
-      ctx.font = '10px ui-monospace, "Cascadia Mono", Consolas, monospace';
+      ctx.font = '12px "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace';
       ctx.fillText(`~${km} km (10 px)`, bx, by - 4);
       ctx.restore();
     };
@@ -335,7 +335,7 @@
       drawOverlayHelpers(leftX, topY, imgW, imgH, false);
       drawOverlayHelpers(rightX, topY, imgW, imgH, true);
 
-      ctx.fillStyle = "#2a2422";
+      ctx.fillStyle = "#212636";
       ctx.fillRect(halfW, 0, gap, targetH);
 
       state.drawBox = { x: leftX, y: topY, w: imgW, h: imgH, side: true, rightX };
@@ -474,10 +474,10 @@
     const aY = surf.shifts.indexOf(state.dy);
     const aX = surf.shifts.indexOf(state.dx);
     if (aY >= 0 && aX >= 0) {
-      ctx.strokeStyle = "#0a0909";
+      ctx.strokeStyle = "#080A0F";
       ctx.lineWidth = 3;
       ctx.strokeRect(aX * cell + 0.5, aY * cell + 0.5, cell - 1, cell - 1);
-      ctx.strokeStyle = "#f3b856";
+      ctx.strokeStyle = "#F2A93B";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(aX * cell + 0.5, aY * cell + 0.5, cell - 1, cell - 1);
     }
@@ -541,8 +541,8 @@
       `MRO CTX vs. MOLA MEG128 (${d.grid_dimensions.rows}\u00d7${d.grid_dimensions.cols} patch \u00b7 ${d.grid_dimensions.mola_scale_km_per_px} km/px \u00b7 ~${d.grid_dimensions.resolution_ratio_approx}\u00d7 ratio)`;
 
     const verified = d.ctx_mola_alignment_verified === true;
-    els["global-alignment-badge"].className = `status-tag mono ${verified ? "status-ok" : "status-unverified"}`;
-    els["global-alignment-badge"].innerHTML = `<span class="dot" aria-hidden="true"></span>${verified ? "ALIGNMENT VERIFIED" : "ALIGNMENT UNVERIFIED"}`;
+    els["global-alignment-badge"].className = `nav-status mono ${verified ? "status-true" : "status-false"}`;
+    els["global-alignment-badge"].innerHTML = `<span class="status-dot" aria-hidden="true"></span>${verified ? "Alignment: Verified" : "Alignment: Unverified"}`;
 
     const rows = [
       ["Photo vs. hillshade", d.correlations.brightness_vs_hillshade],
@@ -582,12 +582,12 @@
     const passed = ledger.filter((item) => item.verified === true).length;
     els["ledger-summary"].textContent = `${passed} of ${ledger.length} checks verified \u00b7 ${ledger.length - passed} still open`;
     els["ledger-list"].innerHTML = ledger.map((item) => `
-      <li class="ledger-item">
-        <span class="ledger-flag ${item.verified ? "is-true" : "is-false"}">${item.verified ? "true" : "false"}</span>
+      <li class="verdict-row">
+        <span class="status-pill ${item.verified ? "status-pill-true" : "status-pill-false"} mono">${item.verified ? "TRUE" : "FALSE"}</span>
         <div>
-          <div class="ledger-label">${escapeHtml(item.label)}</div>
-          <code class="ledger-id">${escapeHtml(item.id)}</code>
-          <p class="ledger-note">${escapeHtml(item.note)}</p>
+          <div class="verdict-label">${escapeHtml(item.label)}</div>
+          <code class="verdict-id">${escapeHtml(item.id)}</code>
+          <p class="verdict-note">${escapeHtml(item.note)}</p>
         </div>
       </li>
     `).join("");

@@ -76,8 +76,8 @@
 
       const verified = d.ctx_mola_alignment_verified === true;
       const badge = document.getElementById("global-alignment-badge");
-      badge.className = `status-tag mono ${verified ? "status-ok" : "status-unverified"}`;
-      badge.innerHTML = `<span class="dot" aria-hidden="true"></span>${verified ? "ALIGNMENT VERIFIED" : "ALIGNMENT UNVERIFIED"}`;
+      badge.className = `nav-status mono ${verified ? "status-true" : "status-false"}`;
+      badge.innerHTML = `<span class="status-dot" aria-hidden="true"></span>${verified ? "Alignment: Verified" : "Alignment: Unverified"}`;
     } catch (_) {
       // Static fallback numbers already present in markup
     }

@@ -55,7 +55,7 @@
 
     // 1. Deep Orbital Void backdrop
     const spaceGrad = ctx.createLinearGradient(0, 0, w * 0.65, h);
-    spaceGrad.addColorStop(0, "#090A0F");
+    spaceGrad.addColorStop(0, "#0B0D12");
     spaceGrad.addColorStop(0.45, "#0B0D14");
     spaceGrad.addColorStop(1, "#1C110E");
     ctx.fillStyle = spaceGrad;
@@ -126,7 +126,7 @@
     bodyGrad.addColorStop(0.22, "#D96B38");
     bodyGrad.addColorStop(0.55, "#7A301B");
     bodyGrad.addColorStop(0.82, "#24110F");
-    bodyGrad.addColorStop(1, "#090A0F");
+    bodyGrad.addColorStop(1, "#0B0D12");
     ctx.fillStyle = bodyGrad;
     ctx.fillRect(0, 0, w, h);
 
@@ -239,7 +239,7 @@
   function heatmapColor(val, domainAbs) {
     const clamped = Math.max(-domainAbs, Math.min(domainAbs, val));
     const norm = clamped / domainAbs;
-    const base = [17, 19, 27];
+    const base = [19, 22, 31];
     if (norm < 0) {
       const u = -norm;
       const target = [56, 128, 150];
@@ -275,7 +275,7 @@
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    ctx.fillStyle = "#090A0F";
+    ctx.fillStyle = "#0B0D12";
     ctx.fillRect(0, 0, w, h);
 
     const aspect = state.cols / state.rows;
@@ -356,16 +356,16 @@
     ctx.fillRect(bx + 29, by + 30, 3, 3);
 
     ctx.fillStyle = "#F4EFEA";
-    ctx.font = '600 10.5px "JetBrains Mono", Consolas, monospace';
+    ctx.font = '600 12px "JetBrains Mono", Consolas, monospace';
     ctx.fillText("1 MOLA cell = 463 m", bx + 58, by + 27);
     ctx.fillStyle = "#F2A93B";
-    ctx.font = '500 10px "JetBrains Mono", Consolas, monospace';
+    ctx.font = '500 12px "JetBrains Mono", Consolas, monospace';
     ctx.fillText("1 CTX dot = 5.6 m", bx + 58, by + 44);
     ctx.restore();
 
     // Captions under panes
     ctx.fillStyle = "#F2A93B";
-    ctx.font = '500 10.5px "JetBrains Mono", Consolas, monospace';
+    ctx.font = '500 12px "JetBrains Mono", Consolas, monospace';
     ctx.fillText("MRO CTX PHOTO (SHRUNK 82.4x)", leftX, topY + paneH + 16);
     ctx.fillStyle = "#5EC2D6";
     ctx.fillText("MOLA 3D ELEVATION (1.528 KM RELIEF)", rightX, topY + paneH + 16);
@@ -419,7 +419,7 @@
     // Legend bar below
     const rawC = state.data.correlations.brightness_vs_hillshade.zero_shift_corr;
     const edgeC = state.data.correlations.edge_vs_slope.zero_shift_corr;
-    ctx.font = '500 10.5px "JetBrains Mono", Consolas, monospace';
+    ctx.font = '500 12px "JetBrains Mono", Consolas, monospace';
     if (t > 0.5) {
       ctx.fillStyle = "#5EC2D6";
       ctx.fillText("CYAN: MOLA SLOPES", ox, oy + imgH + 16);
@@ -536,7 +536,7 @@
     const curKm = Math.hypot(curDy, curDx) * state.data.grid_dimensions.mola_scale_km_per_px;
 
     ctx.fillStyle = "#F2A93B";
-    ctx.font = '500 10.5px "JetBrains Mono", Consolas, monospace';
+    ctx.font = '500 12px "JetBrains Mono", Consolas, monospace';
     ctx.fillText(`SHIFT (${rDy >= 0 ? "+" : ""}${rDy}, ${rDx >= 0 ? "+" : ""}${rDx})  ~${curKm.toFixed(2)} km`, ox, oy + imgH + 15);
 
     document.getElementById("stage-caption").textContent =
@@ -564,7 +564,7 @@
     ctx.strokeRect(x - 5.5, y - 19.5, size + 11, size + 37);
 
     ctx.fillStyle = "#B9B2AA";
-    ctx.font = '500 9.5px "JetBrains Mono", Consolas, monospace';
+    ctx.font = '500 11.5px "JetBrains Mono", Consolas, monospace';
     ctx.fillText("17x17 EDGE SURFACE", x, y - 7);
 
     for (let ry = 0; ry < n; ry += 1) {
@@ -590,7 +590,7 @@
     const aY = surf.shifts.indexOf(curDy);
     const aX = surf.shifts.indexOf(curDx);
     if (aY >= 0 && aX >= 0) {
-      ctx.strokeStyle = "#090A0F";
+      ctx.strokeStyle = "#0B0D12";
       ctx.lineWidth = 2.5;
       ctx.strokeRect(x + aX * cell, y + aY * cell, cell, cell);
       ctx.strokeStyle = "#F4EFEA";
@@ -599,7 +599,7 @@
     }
 
     ctx.fillStyle = "#F2A93B";
-    ctx.font = '500 9.5px "JetBrains Mono", Consolas, monospace';
+    ctx.font = '500 11.5px "JetBrains Mono", Consolas, monospace';
     ctx.fillText(`peak (${surf.best_shift.dy}, ${surf.best_shift.dx})`, x, y + size + 12);
     ctx.restore();
   }
@@ -751,7 +751,7 @@
     const verified = d.ctx_mola_alignment_verified === true;
     const badge = document.getElementById("global-alignment-badge");
     badge.className = `nav-status mono ${verified ? "status-true" : "status-false"}`;
-    badge.innerHTML = `<span class="status-dot" aria-hidden="true"></span>${verified ? "Verified" : "Unverified"}`;
+    badge.innerHTML = `<span class="status-dot" aria-hidden="true"></span>${verified ? "Alignment: Verified" : "Alignment: Unverified"}`;
     document.getElementById("stage-live-status").textContent = `Live API \u00b7 ${d.grid_dimensions.rows}\u00d7${d.grid_dimensions.cols}`;
   }
 
@@ -796,7 +796,7 @@
 
   /* ---------------- Scroll Choreography & Events ---------------- */
   function bindScrollAndEvents() {
-    const nav = document.getElementById("site-nav");
+    const nav = document.querySelector(".site-nav");
     const heroLayer = document.getElementById("hero-parallax");
 
     let scrollTicking = false;
@@ -805,7 +805,7 @@
       scrollTicking = true;
       requestAnimationFrame(() => {
         const y = window.scrollY || 0;
-        nav.classList.toggle("is-scrolled", y > 40);
+        if (nav) nav.classList.toggle("is-scrolled", y > 40);
         if (!reducedMotion && heroLayer && y < window.innerHeight * 1.2) {
           heroLayer.style.transform = `translate3d(0, ${Math.round(y * 0.24)}px, 0)`;
         }
