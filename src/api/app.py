@@ -20,6 +20,8 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC_ASSETS = {
     "styles.css": "text/css; charset=utf-8",
     "app.js": "application/javascript; charset=utf-8",
+    "problem.js": "application/javascript; charset=utf-8",
+    "guide.js": "application/javascript; charset=utf-8",
 }
 
 AUDIT_FILES = {
@@ -79,9 +81,22 @@ def create_app(project_root=None):
     )
 
     @app.get("/", include_in_schema=False)
+    def problem_brief():
+        return _serve_workbench_file(
+            "problem.html", "text/html; charset=utf-8"
+        )
+
     @app.get("/workbench", include_in_schema=False)
     def workbench():
-        return _serve_workbench_file("index.html", "text/html; charset=utf-8")
+        return _serve_workbench_file(
+            "workbench.html", "text/html; charset=utf-8"
+        )
+
+    @app.get("/guide", include_in_schema=False)
+    def field_guide():
+        return _serve_workbench_file(
+            "guide.html", "text/html; charset=utf-8"
+        )
 
     @app.get("/workbench/assets/{asset_name}", include_in_schema=False)
     def workbench_asset(asset_name: str):

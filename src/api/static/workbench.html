@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Studying Redhead &mdash; CTX / MOLA Alignment Workbench</title>
+  <title>02 / The Workbench &mdash; Studying Redhead</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314181c'/%3E%3Crect x='4' y='4' width='8' height='8' rx='1' fill='%23d97736'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/workbench/assets/styles.css">
 </head>
@@ -12,12 +12,19 @@
     <div class="topbar-identity">
       <div class="brand-row">
         <span class="brand-mark" aria-hidden="true"></span>
-        <span class="brand-name">Studying Redhead</span>
+        <a href="/" class="brand-name brand-link">Studying Redhead</a>
         <span class="sep" aria-hidden="true">/</span>
         <span class="product-id mono" id="header-product-id">Loading product&hellip;</span>
+        <a class="term-help" href="/guide#term-product-id" title="What is T01_000883_2006_XI_20N281W?">?</a>
       </div>
       <p class="topbar-sub" id="header-subtitle">Read-only MRO CTX &harr; MOLA MEG128 alignment inspection</p>
     </div>
+
+    <nav class="chapter-nav" aria-label="Investigation chapters">
+      <a href="/" class="chapter-link"><span class="mono ch-num">01</span> The Problem</a>
+      <a href="/workbench" class="chapter-link active" aria-current="page"><span class="mono ch-num">02</span> The Workbench</a>
+      <a href="/guide" class="chapter-link"><span class="mono ch-num">03</span> Field Guide</a>
+    </nav>
 
     <div class="topbar-actions">
       <span class="status-tag status-unverified" id="global-alignment-badge">
@@ -62,15 +69,26 @@
 
     <!-- Active Workbench -->
     <div id="workbench-content" hidden>
+      <!-- Plain-English orientation banner -->
+      <div class="guide-ribbon">
+        <p class="guide-ribbon-text">
+          <strong>How to read this screen:</strong> Drag the orange divider to compare the Mars photo against 3D terrain shadows, then click <strong>Best edge</strong> or any square in the heatmap on the right. Every <span class="term-help term-help-inline" aria-hidden="true">?</span> jumps straight to a plain-English explanation in <a href="/guide" class="inline-link">Chapter 03: Field Guide</a>.
+        </p>
+        <a href="/guide" class="btn btn-sm">Open full decoder &rarr;</a>
+      </div>
+
       <div class="workbench-grid">
         <!-- PRIMARY STAGE: Spatial comparison canvas -->
         <section class="stage" aria-label="CTX and MOLA spatial comparison">
           <div class="stage-toolbar">
-            <div class="segmented" role="group" aria-label="Comparison mode">
-              <button type="button" class="seg-btn active" data-mode="swipe" aria-pressed="true">Swipe</button>
-              <button type="button" class="seg-btn" data-mode="blend" aria-pressed="false">Blend</button>
-              <button type="button" class="seg-btn" data-mode="side" aria-pressed="false">Side-by-side</button>
-              <button type="button" class="seg-btn" data-mode="flip" aria-pressed="false">Manual flip</button>
+            <div class="inline-control">
+              <div class="segmented" role="group" aria-label="Comparison mode">
+                <button type="button" class="seg-btn active" data-mode="swipe" aria-pressed="true">Swipe</button>
+                <button type="button" class="seg-btn" data-mode="blend" aria-pressed="false">Blend</button>
+                <button type="button" class="seg-btn" data-mode="side" aria-pressed="false">Side-by-side</button>
+                <button type="button" class="seg-btn" data-mode="flip" aria-pressed="false">Manual flip</button>
+              </div>
+              <a class="term-help" href="/guide#term-controls" title="How Swipe, Blend, Grid, and Bounds work">?</a>
             </div>
 
             <div class="toolbar-right">
@@ -84,6 +102,7 @@
                   <option value="single_hillshade">MOLA hillshade only</option>
                   <option value="single_elevation">MOLA elevation only</option>
                 </select>
+                <a class="term-help" href="/guide#term-hillshade" title="What are MOLA hillshade and edge maps?">?</a>
               </label>
 
               <button type="button" class="btn btn-sm" id="btn-resample" aria-pressed="true" title="Toggle discrete MOLA grid pixels vs. bilinear smoothing">
@@ -130,6 +149,7 @@
               <button type="button" class="btn btn-sm" id="preset-zero">Zero (0, 0)</button>
               <button type="button" class="btn btn-sm" id="preset-brightness">Best photo</button>
               <button type="button" class="btn btn-sm" id="preset-edge">Best edge</button>
+              <a class="term-help" href="/guide#term-shift-offset" title="What do dy, dx, and Best edge mean?">?</a>
             </div>
           </div>
 
@@ -144,25 +164,25 @@
               <dd class="mono" id="tel-rc">&mdash;</dd>
             </div>
             <div>
-              <dt>MOLA Radius (~8-bit)</dt>
+              <dt>MOLA Radius (~8-bit) <a class="term-help" href="/guide#term-radius" title="Why is Mars elevation measured as radius in km?">?</a></dt>
               <dd class="mono" id="tel-radius">&mdash;</dd>
             </div>
             <div>
-              <dt>Base / Overlay DN</dt>
+              <dt>Base / Overlay DN <a class="term-help" href="/guide#term-dn" title="What is DN (Digital Number) and 8-bit preview?">?</a></dt>
               <dd class="mono" id="tel-dn">&mdash;</dd>
             </div>
             <div>
-              <dt>Active Shift (dy, dx)</dt>
+              <dt>Active Shift (dy, dx) <a class="term-help" href="/guide#term-shift-offset" title="How to read dy and dx offsets">?</a></dt>
               <dd class="mono" id="tel-shift">0, 0 px</dd>
             </div>
             <div>
-              <dt>Shift Corr (Selected Surface)</dt>
+              <dt>Shift Corr <a class="term-help" href="/guide#term-correlation" title="What does correlation score mean?">?</a></dt>
               <dd class="mono" id="tel-corr">&mdash;</dd>
             </div>
           </dl>
 
           <p class="stage-note" id="shift-interpretation-note">
-            Preview rasters are 8-bit percentile-stretched summaries (not raw calibrated I/F). Array shift <code>(dy, dx)</code> follows the diagnostic search convention; CTX ground motion is shown explicitly in km.
+            Preview rasters are 8-bit percentile-stretched summaries (not raw calibrated I/F). Array shift <code>(dy, dx)</code> follows the diagnostic search convention; CTX ground motion is shown explicitly in km. <a href="/guide#term-dn" class="inline-link">Read why &rarr;</a>
           </p>
         </section>
 
@@ -172,7 +192,7 @@
           <section class="rail-band">
             <div class="band-head">
               <div>
-                <h2 class="band-title">Shift correlation surface</h2>
+                <h2 class="band-title">Shift correlation surface <a class="term-help" href="/guide#term-correlation" title="How to read the 17x17 shift correlation heatmap">?</a></h2>
                 <p class="band-sub">Click or drag any cell (dy, dx &isin; [&minus;8, +8] px) to shift CTX live.</p>
               </div>
               <div class="segmented segmented-sm" role="group" aria-label="Correlation surface metric">
@@ -228,7 +248,7 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th scope="col">Surface</th>
+                    <th scope="col">Surface <a class="term-help" href="/guide#term-edges" title="Why compare edges vs slopes in addition to photo brightness?">?</a></th>
                     <th scope="col" class="num">Zero</th>
                     <th scope="col" class="num">Peak</th>
                     <th scope="col" class="num">Shift (dy, dx)</th>
@@ -242,7 +262,7 @@
 
           <!-- Band 2: Orientation check & geometry context -->
           <section class="rail-band">
-            <h2 class="band-title">Orientation sanity check</h2>
+            <h2 class="band-title">Orientation sanity check <a class="term-help" href="/guide#term-orientation" title="Why test flips and 90-degree rotations?">?</a></h2>
             <p class="band-sub">Unrotated CTX against MOLA hillshade beats flips and 90&deg; turns.</p>
             <div class="table-wrap">
               <table class="data-table">
@@ -265,7 +285,7 @@
           <section class="rail-band">
             <div class="band-head">
               <div>
-                <h2 class="band-title">Verification ledger</h2>
+                <h2 class="band-title">Verification ledger <a class="term-help" href="/guide#term-ledger" title="What do these TRUE and FALSE checks mean?">?</a></h2>
                 <p class="band-sub" id="ledger-summary">&mdash;</p>
               </div>
             </div>
@@ -277,7 +297,7 @@
                 Approve scientific alignment
               </button>
               <p class="guard-reason" id="approve-guard-reason">
-                Disabled: <code>ctx_mola_alignment_verified</code> is <code>false</code> and <code>scientific_processing_approved</code> is <code>false</code>. Warped spacecraft registration and USGS ISIS parity checks have not passed.
+                Disabled: <code>ctx_mola_alignment_verified</code> is <code>false</code> and <code>scientific_processing_approved</code> is <code>false</code>. Warped spacecraft registration and USGS ISIS parity checks have not passed. <a href="/guide#term-ledger" class="inline-link">Why this stays locked &rarr;</a>
               </p>
             </div>
           </section>
@@ -328,6 +348,17 @@
           <pre class="json-view mono" id="audit-json-view">Select an audit endpoint and click Fetch audit.</pre>
         </div>
       </section>
+
+      <footer class="chapter-footer" aria-label="Chapter navigation">
+        <div class="chapter-footer-copy">
+          <p class="eyebrow mono">NEED EVERY WORD DECODED?</p>
+          <p class="footer-lead">Read plain-English explanations, everyday analogies, and our honest scientific conclusions for every metric shown on this workbench.</p>
+        </div>
+        <div class="chapter-footer-links">
+          <a href="/" class="btn">&larr; Chapter 01: The Problem</a>
+          <a href="/guide" class="btn btn-accent">Chapter 03: Field Guide &amp; Conclusions &rarr;</a>
+        </div>
+      </footer>
     </div>
   </main>
 

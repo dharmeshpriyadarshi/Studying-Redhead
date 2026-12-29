@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>01 / The Problem &mdash; Studying Redhead</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314181c'/%3E%3Crect x='4' y='4' width='8' height='8' rx='1' fill='%23d97736'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/workbench/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-identity">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <a href="/" class="brand-name brand-link">Studying Redhead</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <span class="product-id mono" id="header-product-id">T01_000883_2006_XI_20N281W</span>
+      </div>
+      <p class="topbar-sub">Mars CTX imagery &harr; MOLA 3D elevation alignment investigation</p>
+    </div>
+
+    <nav class="chapter-nav" aria-label="Investigation chapters">
+      <a href="/" class="chapter-link active" aria-current="page"><span class="mono ch-num">01</span> The Problem</a>
+      <a href="/workbench" class="chapter-link"><span class="mono ch-num">02</span> The Workbench</a>
+      <a href="/guide" class="chapter-link"><span class="mono ch-num">03</span> Field Guide</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <span class="status-tag status-unverified" id="global-alignment-badge">
+        <span class="dot" aria-hidden="true"></span>
+        Alignment unverified
+      </span>
+    </div>
+  </header>
+
+  <main class="shell page-brief">
+    <!-- Opening asymmetric mission spread (not a generic marketing hero) -->
+    <section class="dossier-spread" aria-labelledby="dossier-heading">
+      <div class="dossier-narrative">
+        <p class="eyebrow mono">CHAPTER 01 &middot; PROBLEM STATEMENT &middot; MARS 20.0&deg;N&ndash;20.8&deg;N, 78.2&deg;E&ndash;78.8&deg;E</p>
+        <h1 class="dossier-title" id="dossier-heading">
+          We have a razor-sharp photograph of Mars and a 3D map of the same hills. Why don&rsquo;t their shadows line up?
+        </h1>
+        <p class="dossier-lead">
+          In 2006, NASA&rsquo;s Mars Reconnaissance Orbiter snapped a high-resolution grayscale strip over Mars (product <code>T01_000883_2006_XI_20N281W</code>). Years earlier, a laser altimeter aboard Mars Global Surveyor measured the exact elevation of that same patch of ground.
+        </p>
+        <p class="dossier-copy">
+          On paper, the two records overlap by more than <strong class="mono" id="brief-iou-text">98.1%</strong>. Yet when you actually lay the real photograph on top of the simulated 3D terrain shadows, ridges and crater rims appear shifted by roughly <strong class="mono" id="brief-offset-text">3 to 4 kilometers</strong>. Before any scientific model or anomaly detector can trust this patch of Mars, we have to measure that mismatch honestly&mdash;and refuse to pretend it is solved until the pixels themselves agree.
+        </p>
+
+        <dl class="brief-facts" aria-label="Active Martian patch summary">
+          <div>
+            <dt>Sharpness gap</dt>
+            <dd class="mono" id="fact-ratio">~82.4&times; (5.6 m vs. 463 m/px)</dd>
+          </div>
+          <div>
+            <dt>Vertical terrain relief</dt>
+            <dd class="mono" id="fact-relief">1.528 km (hills to valleys)</dd>
+          </div>
+          <div>
+            <dt>Strongest edge match</dt>
+            <dd class="mono" id="fact-edge">+0.1812 &rarr; +0.2669</dd>
+          </div>
+          <div>
+            <dt>Honest audit status</dt>
+            <dd class="mono status-text-unverified" id="fact-status">Unverified (false)</dd>
+          </div>
+        </dl>
+
+        <div class="brief-actions">
+          <a href="/workbench" class="btn btn-accent">02 / Inspect the live data in the Workbench &rarr;</a>
+          <a href="/guide" class="btn">03 / Read the plain-English Field Guide</a>
+        </div>
+      </div>
+
+      <!-- Live visual evidence pane pulled straight from the API -->
+      <aside class="dossier-evidence" aria-label="Live Martian photograph and 3D terrain preview">
+        <div class="evidence-head">
+          <div>
+            <h2 class="band-title">Live evidence from this patch of Mars</h2>
+            <p class="band-sub">Same ground bounds: real orbital photo (left) vs. 3D laser terrain shadows (right).</p>
+          </div>
+          <div class="segmented segmented-sm" role="group" aria-label="Preview offset comparison">
+            <button type="button" class="seg-btn active" id="brief-btn-zero" aria-pressed="true">Raw (0, 0)</button>
+            <button type="button" class="seg-btn" id="brief-btn-best" aria-pressed="false">Best edge nudge</button>
+          </div>
+        </div>
+
+        <div id="brief-loading" class="brief-skel" aria-live="polite" aria-busy="true">
+          Loading real T01 &amp; MOLA rasters from <code>/api/v1/audits/ctx_mola_alignment</code>&hellip;
+        </div>
+
+        <div id="brief-error" class="brief-notice brief-notice-error" role="alert" hidden>
+          <p id="brief-error-msg">Could not load live Mars rasters.</p>
+          <button type="button" class="btn btn-sm" id="brief-retry">Retry</button>
+        </div>
+
+        <div id="brief-empty" class="brief-notice" hidden>
+          <p>Diagnostic artifact not generated yet. Run <code>python -m src.pipeline.mro_ctx_mola_alignment_diagnostic</code> to populate live previews.</p>
+        </div>
+
+        <div id="brief-canvas-wrap" class="evidence-canvas-wrap" hidden>
+          <canvas id="brief-preview-canvas" aria-label="Side-by-side preview of the Mars CTX photograph and MOLA 3D hillshade"></canvas>
+          <div class="evidence-caption-row mono">
+            <span>Left: MRO CTX photo (shrunk 82&times;)</span>
+            <span id="brief-shift-caption">Shift: (0, 0) &middot; edge corr +0.1812</span>
+            <span>Right: MOLA 3D hillshade</span>
+          </div>
+        </div>
+
+        <p class="stage-note">
+          Notice how coarse the right-hand terrain grid is compared to the left-hand photograph. Toggle <strong>Best edge nudge</strong> above to watch the photograph shift toward where the terrain slopes agree best, then open <a href="/workbench" class="inline-link">Page 02</a> to scrub and test every shift yourself.
+        </p>
+      </aside>
+    </section>
+
+    <!-- Three real scientific barriers (ruled editorial ledger, NOT icon cards) -->
+    <section class="dossier-section" aria-labelledby="barriers-heading">
+      <div class="section-intro">
+        <p class="eyebrow mono">WHY ALIGNMENT IS HARD</p>
+        <h2 class="section-title" id="barriers-heading">Three obstacles standing between a Mars photo and a 3D map</h2>
+      </div>
+
+      <ol class="barrier-list">
+        <li class="barrier-row">
+          <div class="barrier-index mono">01</div>
+          <div class="barrier-head">
+            <h3>The 82&times; sharpness mismatch</h3>
+            <p class="mono barrier-metric">5.6 m/px camera vs. 463 m/px terrain</p>
+          </div>
+          <div class="barrier-body">
+            <p>
+              Every pixel in the CTX camera strip covers roughly the width of a backyard (~5.6 meters). Every cell in the global MOLA 3D map covers nearly five football fields (~463 meters). Comparing them directly is like matching a sharp aerial photograph of a mountain range against a blocky Lego elevation model&mdash;we first have to average the photograph down to the terrain&rsquo;s scale before measuring whether ridges line up.
+            </p>
+          </div>
+        </li>
+
+        <li class="barrier-row">
+          <div class="barrier-index mono">02</div>
+          <div class="barrier-head">
+            <h3>Dark sand masquerades as shadows</h3>
+            <p class="mono barrier-metric">Brightness +0.1488 vs. Edges +0.1812</p>
+          </div>
+          <div class="barrier-body">
+            <p>
+              A 3D terrain map only knows about height and slope, so we shine a virtual Sun on it from the exact angle recorded during the 2006 flyover (azimuth 199.55&deg;, elevation 43.35&deg;) to predict where bright sunlit slopes and dark shadows should fall. On real Mars, though, flat sheets of dark volcanic sand and bright dust look dark or bright even on level ground. Comparing <strong>edges and slopes</strong> strips out flat dust color and raises our baseline match immediately.
+            </p>
+          </div>
+        </li>
+
+        <li class="barrier-row">
+          <div class="barrier-index mono">03</div>
+          <div class="barrier-head">
+            <h3>98% outline overlap is not pixel proof</h3>
+            <p class="mono barrier-metric">IoU 0.9812 &middot; Verified = false</p>
+          </div>
+          <div class="barrier-body">
+            <p>
+              Catalog metadata says our footprint box overlaps NASA&rsquo;s published outline by ~98.1%. Most dashboards would turn that into a green checkmark and move on. When we slide the actual pixels around, however, the strongest ridge match sits several terrain cells off (~3.5 to 4.3 km) because the camera strip hasn&rsquo;t yet been warped for spacecraft tilt and viewing angle. So Studying Redhead keeps <code>ctx_mola_alignment_verified</code> honestly set to <code>false</code>.
+            </p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Honest Comparison Table: Paper Metadata vs Pixel Reality -->
+    <section class="dossier-section" aria-labelledby="reality-heading">
+      <div class="section-intro">
+        <p class="eyebrow mono">WHAT THE DATA ACTUALLY SHOWS</p>
+        <h2 class="section-title" id="reality-heading">Catalog outline vs. pixel-level measurement</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table brief-table">
+          <thead>
+            <tr>
+              <th scope="col">Check</th>
+              <th scope="col">What we tested</th>
+              <th scope="col" class="num">Measured result</th>
+              <th scope="col">Plain-English takeaway</th>
+            </tr>
+          </thead>
+          <tbody id="brief-evidence-tbody">
+            <tr>
+              <td>Orientation sanity</td>
+              <td>Unrotated vs. flips &amp; 90&deg; turns</td>
+              <td class="num">Unrotated wins</td>
+              <td>The photograph is right-side up&mdash;not mirrored or sideways.</td>
+            </tr>
+            <tr>
+              <td>Raw photo vs. hillshade</td>
+              <td>17&times;17 pixel shift search</td>
+              <td class="num">+0.1488 &rarr; +0.2607</td>
+              <td>Real sunlight signal, peaking at a ~4.27 km shift (dy=&minus;7, dx=&minus;6).</td>
+            </tr>
+            <tr>
+              <td>Edges vs. terrain slopes</td>
+              <td>Gradient magnitude shift search</td>
+              <td class="num">+0.1812 &rarr; +0.2669</td>
+              <td>Stripping out flat dust color tightens vertical drift to dy=&minus;3, dx=&minus;7 (~3.53 km).</td>
+            </tr>
+            <tr>
+              <td>Approval guardrail</td>
+              <td><code>ctx_mola_alignment_verified</code></td>
+              <td class="num">false</td>
+              <td>Signal is real, but spacecraft-warped alignment &amp; ISIS parity are still open.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Story Progression Footer -->
+    <footer class="chapter-footer" aria-label="Next chapters">
+      <div class="chapter-footer-copy">
+        <p class="eyebrow mono">CONTINUE THE INVESTIGATION</p>
+        <p class="footer-lead">Next, step into the live workbench to swipe between the Mars photo and 3D shadows, click any offset on the 17&times;17 heatmap, and inspect the full verification ledger.</p>
+      </div>
+      <div class="chapter-footer-links">
+        <a href="/workbench" class="btn btn-accent">Chapter 02: Open the Workbench &rarr;</a>
+        <a href="/guide" class="btn">Chapter 03: Field Guide &amp; Every Term Explained</a>
+      </div>
+    </footer>
+  </main>
+
+  <script src="/workbench/assets/problem.js"></script>
+</body>
+</html>

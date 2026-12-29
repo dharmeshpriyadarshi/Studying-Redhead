@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>03 / Field Guide &amp; Conclusions &mdash; Studying Redhead</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2314181c'/%3E%3Crect x='4' y='4' width='8' height='8' rx='1' fill='%23d97736'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/workbench/assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-identity">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <a href="/" class="brand-name brand-link">Studying Redhead</a>
+        <span class="sep" aria-hidden="true">/</span>
+        <span class="product-id mono" id="header-product-id">T01_000883_2006_XI_20N281W</span>
+      </div>
+      <p class="topbar-sub">Plain-English field guide, Page 2 word-by-word decoder &amp; scientific conclusions</p>
+    </div>
+
+    <nav class="chapter-nav" aria-label="Investigation chapters">
+      <a href="/" class="chapter-link"><span class="mono ch-num">01</span> The Problem</a>
+      <a href="/workbench" class="chapter-link"><span class="mono ch-num">02</span> The Workbench</a>
+      <a href="/guide" class="chapter-link active" aria-current="page"><span class="mono ch-num">03</span> Field Guide</a>
+    </nav>
+
+    <div class="topbar-actions">
+      <span class="status-tag status-unverified" id="global-alignment-badge">
+        <span class="dot" aria-hidden="true"></span>
+        Alignment unverified
+      </span>
+    </div>
+  </header>
+
+  <main class="shell guide-shell">
+    <!-- Sticky left index & instant filter -->
+    <aside class="guide-sidebar" aria-label="Field guide contents and filter">
+      <div class="guide-filter-box">
+        <label for="guide-filter" class="ctrl-label">Filter decoder terms</label>
+        <input id="guide-filter" type="search" class="text-input" placeholder="e.g. hillshade, IoU, DN, ISIS, dy..." autocomplete="off">
+        <p class="muted-sm mono" id="guide-filter-count">Showing all 14 entries</p>
+      </div>
+
+      <nav class="guide-toc" aria-label="Guide sections">
+        <p class="toc-group-label mono">PART I &middot; THE STORY</p>
+        <a href="#story-summary" class="toc-link">Problem, work &amp; result in 3 minutes</a>
+
+        <p class="toc-group-label mono">PART II &middot; PAGE 2 DECODER</p>
+        <a href="#term-product-id" class="toc-link">Product ID &amp; Studying Redhead</a>
+        <a href="#term-ctx-edr" class="toc-link">MRO CTX &amp; raw EDR file</a>
+        <a href="#term-mola-ratio" class="toc-link">MOLA MEG128 &amp; 82.4&times; ratio</a>
+        <a href="#term-hillshade" class="toc-link">MOLA hillshade &amp; sun angles</a>
+        <a href="#term-edges" class="toc-link">Edges vs. slopes (dust vs. rock)</a>
+        <a href="#term-correlation" class="toc-link">Shift correlation &amp; 17&times;17 heatmap</a>
+        <a href="#term-shift-offset" class="toc-link">dy, dx shifts &amp; ~3&ndash;4 km offset</a>
+        <a href="#term-orientation" class="toc-link">Orientation sanity check</a>
+        <a href="#term-radius" class="toc-link">MOLA radius &amp; 1.53 km relief</a>
+        <a href="#term-dn" class="toc-link">Base / Overlay DN &amp; 8-bit preview</a>
+        <a href="#term-controls" class="toc-link">Swipe, Blend, Grid &amp; Bounds</a>
+        <a href="#term-mrox-parity" class="toc-link">MROX_0005 (43/43) &amp; summing</a>
+        <a href="#term-iou" class="toc-link">ODE / DEM outline IoU (~98.1%)</a>
+        <a href="#term-ledger" class="toc-link">Verification ledger, ISIS &amp; lock</a>
+
+        <p class="toc-group-label mono">PART III &middot; CONCLUSION</p>
+        <a href="#conclusions" class="toc-link">What we conclude &amp; what&rsquo;s next</a>
+      </nav>
+
+      <div class="guide-back-box">
+        <a href="/workbench" class="btn btn-sm btn-accent">&larr; Return to Workbench</a>
+      </div>
+    </aside>
+
+    <!-- Main readable narrative + decoder -->
+    <article class="guide-content">
+      <section id="story-summary" class="guide-section">
+        <p class="eyebrow mono">CHAPTER 03 &middot; FIELD GUIDE &amp; CONCLUSIONS</p>
+        <h1 class="dossier-title">Every word, number, and chart on the workbench&mdash;explained in plain English.</h1>
+        <p class="dossier-lead">
+          Planetary software is famous for burying simple physical ideas under NASA acronyms. This guide decodes every single label you saw on <a href="/workbench" class="inline-link">Page 02</a> using everyday analogies and the exact numbers measured from our local Mars dataset.
+        </p>
+
+        <div class="story-steps">
+          <div class="story-step">
+            <span class="mono step-tag">01 / PROBLEM</span>
+            <h3>Two different instruments looked at the same patch of Mars</h3>
+            <p>A crisp orbital camera (CTX) took a 2D grayscale photograph, while an older laser altimeter (MOLA) measured 3D ground heights. Before we combine them for terrain analysis or anomaly detection, we must verify that every hill in the photo sits directly on top of the same hill in the 3D map.</p>
+          </div>
+          <div class="story-step">
+            <span class="mono step-tag">02 / WORK</span>
+            <h3>We simulated sunlight on the 3D map and slid the photo across it</h3>
+            <p>We shrunk the sharp photograph ~82&times; to match the coarse terrain grid, lit the 3D heights using the exact 2006 Sun angle, tested all flips and 90&deg; rotations, and compared both raw brightness and slope edges across 289 shift positions (a 17&times;17 grid).</p>
+          </div>
+          <div class="story-step">
+            <span class="mono step-tag">03 / RESULT</span>
+            <h3>Real signal detected, real ~3&ndash;4 km shift found, verification kept honestly off</h3>
+            <p>The unrotated photo genuinely correlates with the 3D terrain shadows (jumping from +0.1812 to +0.2669 on edges), proving the datasets talk to each other. Because the best match is still offset by ~3.5&ndash;4.3 km without spacecraft-angle warping, we keep the official verified badge <code>false</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PART II: COMPLETE PAGE-2 WORD-BY-WORD DECODER -->
+      <section class="guide-section" aria-labelledby="decoder-heading">
+        <div class="section-intro">
+          <p class="eyebrow mono">PART II &middot; COMPLETE PAGE 2 DECODER</p>
+          <h2 class="section-title" id="decoder-heading">Every term on the Workbench, with analogies</h2>
+        </div>
+
+        <p id="guide-no-results" class="brief-notice" hidden>
+          No glossary entries match your filter. <button type="button" class="btn btn-sm" id="btn-clear-filter">Clear filter</button>
+        </p>
+
+        <div class="glossary-list" id="glossary-list">
+          <section class="glossary-entry" id="term-product-id" data-keywords="studying redhead t01_000883_2006_xi_20n281w product id mars">
+            <div class="entry-head">
+              <h3>Studying Redhead &amp; <code>T01_000883_2006_XI_20N281W</code></h3>
+              <span class="entry-live mono" data-live="product_id">T01_000883_2006_XI_20N281W</span>
+            </div>
+            <p><strong>Plain English:</strong> <em>Studying Redhead</em> is the name of this Mars research project. The long code <code>T01_000883_2006_XI_20N281W</code> is NASA&rsquo;s permanent serial number for one specific Mars photograph: taken during mission phase <strong>T01</strong>, orbit <strong>000883</strong>, near <strong>20&deg; North</strong> latitude and <strong>281&deg; West</strong> longitude (which equals <strong>79&deg; East</strong>).</p>
+            <p class="analogy"><strong>Analogy:</strong> Like a library barcode stamped on a single aerial survey strip so scientists anywhere on Earth know they are inspecting the exact same patch of Mars.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-ctx-edr" data-keywords="mro ctx edr raw camera 36246464 active columns 39 5037 7169">
+            <div class="entry-head">
+              <h3>MRO CTX &amp; Raw EDR (<code>7,169 &times; 4,998</code>)</h3>
+              <span class="entry-live mono" data-live="ctx_size">7,169 lines &times; 4,998 active px</span>
+            </div>
+            <p><strong>Plain English:</strong> <strong>MRO</strong> is NASA&rsquo;s <em>Mars Reconnaissance Orbiter</em> spacecraft, and <strong>CTX</strong> is its <em>Context Camera</em>&mdash;a black-and-white scanner that captures wide, razor-sharp strips of Mars at roughly 5.6 meters per pixel. An <strong>EDR</strong> (<em>Experiment Data Record</em>) is the raw, unprocessed digital image file straight from the spacecraft (36,246,464 bytes). We trim off narrow dark calibration borders on the left and right edges, keeping the active science columns <code>[39:5037]</code>.</p>
+            <p class="analogy"><strong>Analogy:</strong> Think of the EDR as a raw camera RAW file straight off a memory card, before any photo editor crops the black sensor margins or adjusts lighting.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-mola-ratio" data-keywords="mola meg128 463 m resolution ratio 82.4 101 79 terrain patch">
+            <div class="entry-head">
+              <h3>MOLA MEG128 &amp; the ~82.4&times; Resolution Ratio</h3>
+              <span class="entry-live mono" data-live="mola_ratio">101&times;79 patch &middot; 0.463 km/px &middot; ~82.4&times;</span>
+            </div>
+            <p><strong>Plain English:</strong> <strong>MOLA</strong> (<em>Mars Orbiter Laser Altimeter</em>) bounced laser pulses off Mars to build a global 3D height map. <strong>MEG128</strong> is its highest-detail global grid (128 pixels per degree of latitude/longitude, or ~463 meters per pixel). Because one MOLA cell is ~82.4 times wider than one CTX camera pixel, our entire 7,169&times;4,998 photograph covers just a <code>101 &times; 79</code> rectangle on the MOLA map.</p>
+            <p class="analogy"><strong>Analogy:</strong> Imagine taking a crisp 4K smartphone photo of a city block and trying to compare it against a weather map where each square covers an entire neighborhood.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-hillshade" data-keywords="hillshade simulated sun azimuth 199.55 incidence 46.65 elevation 43.35 lighting">
+            <div class="entry-head">
+              <h3>MOLA Hillshade (Simulated Sun) &amp; Sun Angles</h3>
+              <span class="entry-live mono" data-live="sun_angles">Azimuth 199.55&deg; &middot; Elev 43.35&deg;</span>
+            </div>
+            <p><strong>Plain English:</strong> A raw elevation map is just a table of heights, which doesn&rsquo;t look like a photograph. A <strong>hillshade</strong> converts those 3D heights into a synthetic black-and-white picture by shining a virtual flashlight across the terrain from the exact compass direction (<strong>Sun azimuth 199.55&deg;</strong>, roughly south-southwest) and height in the sky (<strong>Sun elevation 43.35&deg;</strong>) recorded when the camera snapped the photo.</p>
+            <p class="analogy"><strong>Analogy:</strong> Shining a desk lamp sideways over a plaster relief map of mountains so the sunlit faces glow white and the far sides cast gray shadows&mdash;making it directly comparable to a real photograph.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-edges" data-keywords="edges vs slopes gradient albedo dark sand bright dust brightness">
+            <div class="entry-head">
+              <h3>Photo vs. Hillshade &amp; Edges vs. Slopes</h3>
+              <span class="entry-live mono" data-live="edge_summary">Zero +0.1812 &rarr; Peak +0.2669</span>
+            </div>
+            <p><strong>Plain English:</strong> Mars isn&rsquo;t painted a single uniform gray&mdash;flat patches of dark basalt sand sit right next to bright orange dust. In a raw brightness comparison (<strong>Photo vs. hillshade</strong>), dark flat sand fools the math into thinking there is a shadow. Switching to <strong>Edges vs. slopes</strong> measures only where brightness or elevation changes sharply (crater rims, cliffs, ridge lines), ignoring flat surface color.</p>
+            <p class="analogy"><strong>Analogy:</strong> Tracing just the bold black outlines of a mountain range on tracing paper so you can line up the peaks without getting distracted by snow patches or dark forests.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-correlation" data-keywords="shift correlation surface heatmap 17x17 normalized zero peak 0.1488 0.2607 0.2669">
+            <div class="entry-head">
+              <h3>Shift Correlation Surface (17&times;17 Heatmap)</h3>
+              <span class="entry-live mono" data-live="corr_summary">Photo +0.2607 &middot; Edges +0.2669</span>
+            </div>
+            <p><strong>Plain English:</strong> <strong>Correlation</strong> is a match score from <code>&minus;1.0</code> to <code>+1.0</code>. Zero means random noise; positive means bright sunlit slopes in the photo agree with bright sunlit slopes on the 3D terrain; negative means they are inverted. The <strong>17&times;17 heatmap</strong> tests sliding the photo up to 8 terrain pixels in every direction (289 positions total) and colors strong matches warm ochre and mismatches cool slate-blue.</p>
+            <p class="analogy"><strong>Analogy:</strong> Playing &ldquo;hotter or colder&rdquo; while sliding a transparent photocopy over a map&mdash;the brightest orange square on the 17&times;17 grid is the warmest spot where ridges line up best.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-shift-offset" data-keywords="dy dx offset shift km nudge -7 -6 -3 north south east west">
+            <div class="entry-head">
+              <h3>Active Shift <code>(dy, dx)</code> &amp; the ~3&ndash;4 km Offset</h3>
+              <span class="entry-live mono" data-live="shift_summary">Photo (&minus;7, &minus;6) ~4.27 km &middot; Edge (&minus;3, &minus;7) ~3.53 km</span>
+            </div>
+            <p><strong>Plain English:</strong> <code>dy</code> and <code>dx</code> count how many MOLA terrain pixels (~463 m each) we nudged the photograph vertically and horizontally during the slide test. On our edge test, the strongest match sits at <code>dy = &minus;3, dx = &minus;7</code> (~3.53 km away from zero). Because the coarse grid wasn&rsquo;t yet warped for the spacecraft&rsquo;s exact viewing angle and tilt, this shift is a concrete clue about geometric drift&mdash;not a final correction.</p>
+            <p class="analogy"><strong>Analogy:</strong> Placing a rectangular printed map straight north-up over an aerial photo taken from a slightly tilted airplane window: the center lines up roughly, while the corners and ridges sit a few kilometers off until you properly warp the photo.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-orientation" data-keywords="orientation sanity check unrotated flip_y flip_x rot90_ccw rot90_cw mirror">
+            <div class="entry-head">
+              <h3>Orientation Sanity Check (<code>unrotated</code>, <code>flip_y</code>, <code>rot90</code>)</h3>
+              <span class="entry-live mono" data-live="orientation_summary">unrotated wins (+0.2607)</span>
+            </div>
+            <p><strong>Plain English:</strong> One of the easiest bugs in satellite imaging is accidentally loading an image upside down, mirrored left-to-right, or sideways. We deliberately flipped and rotated the Mars photo in every direction and re-ran the shadow match. The unmodified <strong><code>unrotated</code></strong> image beat every flip and 90&deg; turn, proving our axis directions are not inverted.</p>
+            <p class="analogy"><strong>Analogy:</strong> Checking that you aren&rsquo;t holding a paper trail map upside down before arguing about where the ridge should be.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-radius" data-keywords="mola radius km 3391 3393 elevation relief 1.528 sea level center mars">
+            <div class="entry-head">
+              <h3>MOLA Radius (km) &amp; Elevation Relief (<code>1.528 km</code>)</h3>
+              <span class="entry-live mono" data-live="terrain_summary">3391.576&ndash;3393.104 km (&Delta; 1.528 km)</span>
+            </div>
+            <p><strong>Plain English:</strong> Mars has no oceans, so there is no literal &ldquo;sea level.&rdquo; Instead, MOLA measures each point&rsquo;s exact distance from the <strong>center of Mars</strong> in kilometers. Across our T01 patch, ground radius rises from <code>3391.576 km</code> in the lowest valley to <code>3393.104 km</code> on the highest ridge&mdash;a vertical <strong>relief</strong> of <code>1.528 km</code> (nearly a mile from bottom to top).</p>
+            <p class="analogy"><strong>Analogy:</strong> Measuring the height of a hill from the very center of the Earth instead of from the beach&mdash;the absolute number is huge (~3,392 km), while the difference between top and bottom (1.53 km) tells you how steep the landscape really is.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-dn" data-keywords="dn digital number 8-bit percentile stretch i/f calibrated preview">
+            <div class="entry-head">
+              <h3>Base / Overlay DN &amp; 8-bit Stretched Previews (vs. Calibrated I/F)</h3>
+              <span class="entry-live mono">0&ndash;255 display values</span>
+            </div>
+            <p><strong>Plain English:</strong> <strong>DN</strong> stands for <em>Digital Number</em>&mdash;the integer brightness value of a pixel on screen from <code>0</code> (pure black) to <code>255</code> (pure white). To keep the web page fast and crisp, the Workbench renders 8-bit contrast-stretched previews (1st&ndash;99th percentile). Those are ideal for inspecting shapes and shadows, and are clearly separated from raw physical sunlight reflectance (<strong>I/F</strong>) used in formal scientific calibration.</p>
+            <p class="analogy"><strong>Analogy:</strong> Like adjusting the brightness and contrast on a medical X-ray screen so your eyes can spot fine bone structure easily, while keeping the original unaltered sensor file archived underneath.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-controls" data-keywords="swipe blend side by side manual flip grid discrete smooth bounds">
+            <div class="entry-head">
+              <h3>Workbench Controls: Swipe, Blend, Flip, Grid &amp; Bounds</h3>
+              <span class="entry-live mono">4 view modes &middot; 2 grid modes</span>
+            </div>
+            <p><strong>Plain English:</strong> <strong>Swipe</strong> lets you peel one layer across the other with a draggable curtain. <strong>Blend</strong> makes the Mars photo semi-transparent over the 3D shadows. <strong>Side-by-side</strong> syncs a hover crosshair across both maps at once. <strong>Manual flip</strong> swaps back and forth only when you press Space (no distracting auto-flashing). <strong>Grid: discrete</strong> shows the true blocky MOLA terrain cells honestly without artificial blurring, while <strong>Bounds: on</strong> draws a dashed ochre frame showing how far you shifted the photo.</p>
+            <p class="analogy"><strong>Analogy:</strong> A digital light-table with four ways to compare two stacked transparencies without ever hiding how coarse the underlying grid really is.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-mrox-parity" data-keywords="mrox_0005 43 rows catalog parity spatial_summing summing 2">
+            <div class="entry-head">
+              <h3>MROX_0005 Catalog Parity (<code>43/43 rows</code>) &amp; <code>SPATIAL_SUMMING=2</code></h3>
+              <span class="entry-live mono" data-live="mrox_summary">43 / 43 rows verified</span>
+            </div>
+            <p><strong>Plain English:</strong> <code>MROX_0005</code> is NASA&rsquo;s official index table for this Mars data volume, containing 43 observation records. Earlier in this project, our timing math matched 42 of 43 rows and missed 1 extra-long scan because the camera had switched into 2&times; pixel-averaging mode (<code>SPATIAL_SUMMING=2</code>, doubling the time per line). Fixing that timing rule brought all <strong>43 of 43</strong> catalog rows into exact agreement.</p>
+            <p class="analogy"><strong>Analogy:</strong> Checking your own stopwatch against an official race ledger for 43 runners&mdash;and discovering one runner was clocked per 2-lap split instead of 1 lap.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-iou" data-keywords="iou intersection over union ode dem outline 0.9826 0.9812 98.1">
+            <div class="entry-head">
+              <h3>ODE &amp; DEM Outline IoU (<code>0.9826</code> / <code>0.9812</code>)</h3>
+              <span class="entry-live mono" data-live="iou_summary">ODE 98.3% &middot; DEM 98.1%</span>
+            </div>
+            <p><strong>Plain English:</strong> <strong>IoU</strong> (<em>Intersection over Union</em>) measures how much two map outlines overlap, from <code>0</code> (no overlap) to <code>1.0</code> (100% identical). <strong>ODE</strong> is Washington University&rsquo;s official <em>Orbital Data Explorer</em> archive, and <strong>DEM</strong> means <em>Digital Elevation Model</em> (our 3D terrain). Scoring ~98.1% tells us our footprint rectangle is in the right neighborhood on Mars, while still leaving room for a few kilometers of internal ridge shift.</p>
+            <p class="analogy"><strong>Analogy:</strong> Two transparent stamps covering 98% of the same postage-stamp box&mdash;close enough to confirm the right town, not yet close enough to guarantee every street corner overlaps.</p>
+          </section>
+
+          <section class="glossary-entry" id="term-ledger" data-keywords="verification ledger usgs isis campt ctx_mola_alignment_verified scientific_processing_approved false approve disabled">
+            <div class="entry-head">
+              <h3>Verification Ledger, USGS ISIS &amp; Why &ldquo;Approve&rdquo; Stays Locked</h3>
+              <span class="entry-live mono status-text-unverified">3 true &middot; 4 false (locked)</span>
+            </div>
+            <p><strong>Plain English:</strong> The <strong>Verification Ledger</strong> is an honest scientific safety checklist. Three foundational steps have passed (<code>true</code>): raw file integrity, 43/43 catalog parity, and image orientation. Four stricter gates remain <code>false</code>: pixel-accurate warped alignment, sub-1% footprint width parity, comparison against <strong>USGS ISIS</strong> (the U.S. Geological Survey&rsquo;s gold-standard planetary mapping software), and final <code>scientific_processing_approved</code>. The <strong>Approve</strong> button is intentionally disabled until those real proofs pass.</p>
+            <p class="analogy"><strong>Analogy:</strong> A pre-flight cockpit checklist where the &ldquo;Cleared for Takeoff&rdquo; switch physically refuses to flip while four safety lights are still red.</p>
+          </section>
+        </div>
+      </section>
+
+      <!-- PART III: CONCLUSIONS & NEXT STEPS -->
+      <section id="conclusions" class="guide-section" aria-labelledby="conclusions-heading">
+        <div class="section-intro">
+          <p class="eyebrow mono">PART III &middot; WHAT WE CONCLUDE</p>
+          <h2 class="section-title" id="conclusions-heading">Honest scientific verdict on T01_000883_2006_XI_20N281W</h2>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table brief-table">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Finding</th>
+                <th scope="col">Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="ledger-flag is-true">Proven</span></td>
+                <td>Data integrity, catalog timing &amp; orientation are sound</td>
+                <td>36.2 MB EDR verified, 43/43 <code>MROX_0005</code> rows matched, unrotated orientation beats all flips/turns.</td>
+              </tr>
+              <tr>
+                <td><span class="ledger-flag is-true">Proven</span></td>
+                <td>The Mars photo and 3D terrain share a genuine lighting &amp; ridge signal</td>
+                <td>Positive sun-lit correlation (+0.1488 &rarr; +0.2607 raw; +0.1812 &rarr; +0.2669 edges), while inverted shadow test stays negative (&minus;0.0814).</td>
+              </tr>
+              <tr>
+                <td><span class="ledger-flag is-false">Open</span></td>
+                <td>Unwarped box mapping leaves a ~3.5&ndash;4.3 km residual shift</td>
+                <td>Peak correlation sits at <code>dy=&minus;3, dx=&minus;7</code> (edges) and <code>dy=&minus;7, dx=&minus;6</code> (photo) across the ~82.4&times; resolution gap.</td>
+              </tr>
+              <tr>
+                <td><span class="ledger-flag is-false">Open</span></td>
+                <td>Not yet approved for automated downstream Mars science</td>
+                <td>Requires spacecraft-projected warping (true ground heading &amp; camera angle) and independent USGS ISIS parity checks.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="chapter-footer" aria-label="Chapter navigation">
+          <div class="chapter-footer-copy">
+            <p class="eyebrow mono">TRY IT WITH FRESH EYES</p>
+            <p class="footer-lead">Now that every term is decoded, jump back into the Workbench and test the <strong>Best edge</strong> shift and <strong>Edges vs. slopes</strong> layer yourself.</p>
+          </div>
+          <div class="chapter-footer-links">
+            <a href="/" class="btn">&larr; Chapter 01: The Problem</a>
+            <a href="/workbench" class="btn btn-accent">Chapter 02: Return to Workbench &rarr;</a>
+          </div>
+        </footer>
+      </section>
+    </article>
+  </main>
+
+  <script src="/workbench/assets/guide.js"></script>
+</body>
+</html>
