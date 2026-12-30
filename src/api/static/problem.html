@@ -8,9 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=3">
+  <link rel="stylesheet" href="/static/styles.css?v=4">
 </head>
-<body>
+<body data-orbiter-page="story">
+  <canvas id="orbiter-bg" aria-hidden="true"></canvas>
   <header class="site-nav">
     <div class="site-nav-inner">
       <a href="/" class="nav-brand">
@@ -34,7 +35,7 @@
 
   <main>
     <!-- FULL-BLEED EDITORIAL COVER (Loads /static/assets/mars-hero.jpg) -->
-    <section class="hero-editorial" id="beat-0" aria-labelledby="hero-title">
+    <section class="hero-editorial" id="beat-0" data-orbiter-presence="hero" aria-labelledby="hero-title">
       <div class="hero-inner">
         <p class="hero-meta mono">Mars Reconnaissance Orbiter &middot; Observation T01_000883_2006_XI_20N281W</p>
         <h1 class="hero-title" id="hero-title">Studying Redhead</h1>
@@ -53,7 +54,7 @@
     </section>
 
     <!-- BEATS 1 - 3: FLAT EDITORIAL SCROLLYTELLING + 1px FRAMED LIVE RASTER -->
-    <section class="scrolly-band" id="investigation" aria-label="Interactive Mars alignment investigation">
+    <section class="scrolly-band" id="investigation" data-orbiter-presence="narrative" aria-label="Interactive Mars alignment investigation">
       <div class="scrolly-grid">
         <div class="scrolly-narrative">
           <!-- Beat 1 -->
@@ -167,7 +168,7 @@
     </section>
 
     <!-- BEAT 4: HONEST VERDICT & FLAT VERIFICATION LEDGER -->
-    <section class="verdict-section" id="beat-4" aria-labelledby="verdict-heading">
+    <section class="verdict-section" id="beat-4" data-orbiter-presence="quiet" aria-labelledby="verdict-heading">
       <div class="container">
         <div class="verdict-grid">
           <div>
@@ -204,7 +205,7 @@
     </section>
   </main>
 
-  <footer class="site-footer" aria-label="Next chapter navigation">
+  <footer class="site-footer" data-orbiter-presence="quiet" aria-label="Next chapter navigation">
     <div class="site-footer-inner">
       <div class="footer-copy">
         <span class="section-num">02 &mdash; Next</span>
@@ -220,6 +221,7 @@
     </div>
   </footer>
 
-  <script src="/static/problem.js?v=3"></script>
+  <script src="/static/orbiter-bg.js?v=4"></script>
+  <script src="/static/problem.js?v=4"></script>
 </body>
 </html>

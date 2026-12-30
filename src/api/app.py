@@ -22,6 +22,7 @@ STATIC_ASSETS = {
     "app.js": "application/javascript; charset=utf-8",
     "problem.js": "application/javascript; charset=utf-8",
     "guide.js": "application/javascript; charset=utf-8",
+    "orbiter-bg.js": "application/javascript; charset=utf-8",
 }
 
 MEDIA_ASSETS = {
