@@ -8,10 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <link rel="stylesheet" href="/static/styles.css?v=5">
 </head>
 <body data-orbiter-page="instrument">
   <canvas id="orbiter-bg" aria-hidden="true"></canvas>
+
   <header class="site-nav">
     <div class="site-nav-inner">
       <a href="/" class="nav-brand">
@@ -20,14 +21,12 @@
 
       <nav class="nav-chapters" aria-label="Investigation chapters">
         <a href="/" class="nav-link"><span class="mono nav-num">01</span> The Problem</a>
-        <a href="/workbench" class="nav-link active" aria-current="page"><span class="mono nav-num">02</span> The Workbench</a>
+        <a href="/workbench" class="nav-link is-active" aria-current="page"><span class="mono nav-num">02</span> The Workbench</a>
         <a href="/guide" class="nav-link"><span class="mono nav-num">03</span> Field Guide</a>
       </nav>
 
       <div class="nav-right">
-        <span class="status-marker is-unverified" id="global-alignment-badge">
-          <span class="status-glyph" aria-hidden="true">&#9633;</span> UNVERIFIED
-        </span>
+        <span class="status-marker is-unverified" id="global-alignment-badge"><span class="status-glyph" aria-hidden="true">&#9633;</span> UNVERIFIED</span>
         <button type="button" class="nav-action-link" id="btn-reload">Reload Data</button>
       </div>
     </div>
@@ -37,7 +36,7 @@
     <div class="container">
       <section class="wb-header" aria-labelledby="wb-title">
         <div>
-          <span class="section-num">02 &mdash; Interactive Instrument</span>
+          <span class="section-num">02 The Workbench</span>
           <h1 class="page-title" id="wb-title">CTX / MOLA Alignment Workbench</h1>
           <div class="wb-header-meta">
             <span>Product <span class="mono wb-product-chip" id="header-product-id">Loading product&hellip;</span><a class="term-help" href="/guide#term-product-id" title="What is T01_000883_2006_XI_20N281W?">?</a></span>
@@ -46,11 +45,10 @@
           </div>
         </div>
         <div>
-          <a href="/guide" class="btn">Field Guide Decoder &rarr;</a>
+          <a href="/guide" class="btn">03 Field Guide &rarr;</a>
         </div>
       </section>
 
-      <!-- Loading state -->
       <section id="state-loading" class="state-loading" aria-live="polite" aria-busy="true">
         <div>
           <div class="skel-bar"></div>
@@ -62,27 +60,23 @@
         </div>
       </section>
 
-      <!-- Error state -->
       <section id="state-error" class="state-panel state-error" role="alert" hidden>
         <h2 class="sub-heading">Could not load alignment diagnostic</h2>
         <p class="body-copy" id="error-message">The read-only API did not return a valid diagnostic bundle.</p>
-        <div style="margin-top: 20px;">
+        <div class="state-actions">
           <button type="button" class="btn btn-primary" id="btn-retry">Retry request</button>
         </div>
       </section>
 
-      <!-- Empty state -->
       <section id="state-empty" class="state-panel" hidden>
         <h2 class="sub-heading">No diagnostic raster layers available</h2>
         <p class="body-copy">Generate <code>artifacts/ctx_ode/ctx_mola_alignment_diagnostic.json</code> via <code>python -m src.pipeline.mro_ctx_mola_alignment_diagnostic</code> and reload.</p>
-        <div style="margin-top: 20px;">
+        <div class="state-actions">
           <button type="button" class="btn btn-primary" id="btn-empty-reload">Check again</button>
         </div>
       </section>
 
-      <!-- Active Instrument -->
       <div id="workbench-content" hidden>
-        <!-- TIER 1: FLAT HAIRLINE-DIVIDED CANVAS + 17x17 HEATMAP -->
         <section class="wb-primary-grid" aria-label="Primary spatial inspection workspace">
           <div class="wb-stage-pane">
             <div class="wb-toolbar">
@@ -97,7 +91,7 @@
               </div>
 
               <div class="wb-toolbar-group">
-                <label class="wb-toolbar-group" style="gap: 8px;">
+                <label class="wb-toolbar-field">
                   <span class="ctrl-label">Pair</span>
                   <select id="select-pair" class="select">
                     <option value="brightness_hillshade">CTX photo vs. MOLA hillshade</option>
@@ -261,11 +255,10 @@
           </aside>
         </section>
 
-        <!-- TIER 2: FLAT HAIRLINE-DIVIDED ORIENTATION & VERIFICATION LEDGER -->
         <section class="wb-secondary-grid" aria-label="Orientation sanity check and verification ledger">
           <div class="wb-sec-left">
             <h2 class="sub-heading">Orientation Sanity Check <a class="term-help" href="/guide#term-orientation" title="Why test flips and 90-degree turns?">?</a></h2>
-            <p class="caption" style="margin-bottom: 18px;">Unrotated CTX against MOLA hillshade beats every axis flip and 90&deg; rotation.</p>
+            <p class="caption caption-spaced">Unrotated CTX against MOLA hillshade beats every axis flip and 90&deg; rotation.</p>
 
             <div class="table-wrap">
               <table class="data-table">
@@ -286,7 +279,7 @@
 
           <div class="wb-sec-right">
             <div class="ledger-header-row">
-              <h2 class="sub-heading" style="margin: 0;">Verification Ledger <a class="term-help" href="/guide#term-ledger" title="What do these verification gates mean?">?</a></h2>
+              <h2 class="sub-heading sub-heading-flush">Verification Ledger <a class="term-help" href="/guide#term-ledger" title="What do these verification gates mean?">?</a></h2>
               <span class="mono ledger-tally" id="ledger-summary">&mdash;</span>
             </div>
 
@@ -303,7 +296,6 @@
           </div>
         </section>
 
-        <!-- TIER 3: READ-ONLY RESEARCH API EXPLORER -->
         <section id="research-api" class="api-section" aria-label="Read-only research API explorer">
           <div class="api-head">
             <div class="tablist" role="tablist" aria-label="Research API views">
@@ -316,7 +308,7 @@
           </div>
 
           <div class="tab-panel" id="panel-context">
-            <p class="body-copy" id="context-summary-text" style="max-width: 72ch;"></p>
+            <p class="body-copy body-copy-wide" id="context-summary-text"></p>
             <dl class="kv-grid kv-wide" id="kv-reference"></dl>
           </div>
 
@@ -330,7 +322,7 @@
 
           <div class="tab-panel" id="panel-audits" hidden>
             <div class="audit-picker">
-              <label class="wb-toolbar-group" style="gap: 8px;">
+              <label class="wb-toolbar-field">
                 <span class="ctrl-label">Endpoint</span>
                 <select id="select-audit-id" class="select">
                   <option value="ctx_mola_alignment">ctx_mola_alignment</option>
@@ -354,20 +346,20 @@
   <footer class="site-footer" aria-label="Chapter navigation">
     <div class="site-footer-inner">
       <div class="footer-copy">
-        <span class="section-num">03 &mdash; Next</span>
+        <span class="section-num">03 Field Guide</span>
         <h2 class="footer-title">Every technical term, <em>decoded in plain English.</em></h2>
         <p class="footer-desc">
           Read everyday analogies for hillshades, IoU overlap, DN values, MOLA planetary radius, and why our safety ledger stays intentionally locked.
         </p>
       </div>
       <div class="footer-actions">
-        <a href="/" class="btn btn-lg">&larr; 01 / The Problem</a>
-        <a href="/guide" class="btn btn-primary btn-lg">Open 03 / Field Guide &rarr;</a>
+        <a href="/" class="btn btn-lg">&larr; 01 The Problem</a>
+        <a href="/guide" class="btn btn-primary btn-lg">03 Field Guide &rarr;</a>
       </div>
     </div>
   </footer>
 
-  <script src="/static/orbiter-bg.js?v=4"></script>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/orbiter-bg.js?v=5"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

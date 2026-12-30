@@ -8,10 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=4">
+  <link rel="stylesheet" href="/static/styles.css?v=5">
 </head>
 <body data-orbiter-page="guide">
   <canvas id="orbiter-bg" aria-hidden="true"></canvas>
+
   <header class="site-nav">
     <div class="site-nav-inner">
       <a href="/" class="nav-brand">
@@ -21,20 +22,17 @@
       <nav class="nav-chapters" aria-label="Investigation chapters">
         <a href="/" class="nav-link"><span class="mono nav-num">01</span> The Problem</a>
         <a href="/workbench" class="nav-link"><span class="mono nav-num">02</span> The Workbench</a>
-        <a href="/guide" class="nav-link active" aria-current="page"><span class="mono nav-num">03</span> Field Guide</a>
+        <a href="/guide" class="nav-link is-active" aria-current="page"><span class="mono nav-num">03</span> Field Guide</a>
       </nav>
 
       <div class="nav-right">
-        <span class="status-marker is-unverified" id="global-alignment-badge">
-          <span class="status-glyph" aria-hidden="true">&#9633;</span> UNVERIFIED
-        </span>
+        <span class="status-marker is-unverified" id="global-alignment-badge"><span class="status-glyph" aria-hidden="true">&#9633;</span> UNVERIFIED</span>
         <a href="/workbench" class="nav-action-link">Open Workbench</a>
       </div>
     </div>
   </header>
 
   <main class="guide-layout">
-    <!-- Sticky Flat 240px Left Index (border-right hairline, NO card) -->
     <aside class="guide-sidebar" aria-label="Field guide contents and search">
       <div class="guide-filter-box">
         <label for="guide-filter" class="ctrl-label">Search terms</label>
@@ -67,32 +65,31 @@
       </nav>
 
       <div class="guide-back-box">
-        <a href="/workbench" class="inline-link">&larr; Return to Workbench</a>
+        <a href="/workbench" class="inline-link">&larr; 02 The Workbench</a>
       </div>
     </aside>
 
-    <!-- Flat Editorial Encyclopedia Column (NO outer cards, NO nested boxes) -->
     <article class="guide-main">
       <section id="story-summary" class="guide-intro">
-        <span class="section-num">03 &mdash; Field Guide &amp; Reference</span>
+        <span class="section-num">03 Field Guide</span>
         <h1 class="page-title">Every word, number, and chart on the Workbench&mdash;<em>decoded.</em></h1>
         <p class="lead-copy">
-          Planetary software often buries simple physical ideas under NASA acronyms. This reference translates every label on <a href="/workbench" class="inline-link">02 / The Workbench</a> into plain English and everyday analogies, anchored to the live measurements from observation <code id="header-product-id">T01_000883_2006_XI_20N281W</code>.
+          Planetary software often buries simple physical ideas under NASA acronyms. This reference translates every label on <a href="/workbench" class="inline-link">02 The Workbench</a> into plain English and everyday analogies, anchored to the live measurements from observation <code id="header-product-id">T01_000883_2006_XI_20N281W</code>.
         </p>
 
         <div class="story-overview-grid">
           <div class="story-overview-col">
-            <span class="section-num">01 / Problem</span>
+            <span class="section-num">01 The Problem</span>
             <h3>Two instruments viewed the same hills</h3>
             <p>A crisp orbital camera (CTX) captured a 2D grayscale photograph, while an older laser altimeter (MOLA) mapped 3D ground heights. Before any model can combine them, every hill in the photo must physically sit on top of the same hill in the 3D map.</p>
           </div>
           <div class="story-overview-col">
-            <span class="section-num">02 / Work</span>
+            <span class="section-num">02 The Workbench</span>
             <h3>We lit the 3D terrain and slid the photo</h3>
             <p>We averaged the sharp photo ~82.4&times; down to the terrain grid, lit the 3D heights using the exact 2006 Sun angle, tested all flips and 90&deg; turns, and compared both brightness and slope edges across 289 shift positions.</p>
           </div>
           <div class="story-overview-col">
-            <span class="section-num">03 / Result</span>
+            <span class="section-num">03 Field Guide</span>
             <h3>Real signal, ~3.5 km drift, honest lock</h3>
             <p>The unrotated photo genuinely tracks the 3D terrain ridges (rising from +0.1812 to +0.2669 on edges). Because peak agreement remains shifted by ~3.53 km without spacecraft-angle warping, our verified flag stays honestly <code>false</code>.</p>
           </div>
@@ -237,7 +234,7 @@
       </section>
 
       <section id="conclusions" class="guide-verdict-section" aria-labelledby="conclusions-heading">
-        <span class="section-num">III &mdash; Scientific Verdict</span>
+        <span class="section-num">03 Field Guide &middot; Scientific Verdict</span>
         <h2 class="section-heading" id="conclusions-heading">What we conclude on T01_000883_2006_XI_20N281W</h2>
 
         <div class="table-wrap">
@@ -280,20 +277,20 @@
   <footer class="site-footer" aria-label="Chapter navigation">
     <div class="site-footer-inner">
       <div class="footer-copy">
-        <span class="section-num">02 &mdash; Return</span>
+        <span class="section-num">02 The Workbench</span>
         <h2 class="footer-title">Test the 3.53 km shift with <em>fresh eyes.</em></h2>
         <p class="footer-desc">
-          Now that every term is decoded, jump back into the Workbench and switch between <strong>CTX photo vs. MOLA hillshade</strong> and <strong>CTX edges vs. MOLA slope edges</strong>.
+          Now that every term is decoded, jump back into 02 The Workbench and switch between <strong>CTX photo vs. MOLA hillshade</strong> and <strong>CTX edges vs. MOLA slope edges</strong>.
         </p>
       </div>
       <div class="footer-actions">
-        <a href="/" class="btn btn-lg">&larr; 01 / The Problem</a>
-        <a href="/workbench" class="btn btn-primary btn-lg">Return to 02 / Workbench &rarr;</a>
+        <a href="/" class="btn btn-lg">&larr; 01 The Problem</a>
+        <a href="/workbench" class="btn btn-primary btn-lg">02 The Workbench &rarr;</a>
       </div>
     </div>
   </footer>
 
-  <script src="/static/orbiter-bg.js?v=4"></script>
-  <script src="/static/guide.js?v=4"></script>
+  <script src="/static/orbiter-bg.js?v=5"></script>
+  <script src="/static/guide.js?v=5"></script>
 </body>
 </html>
