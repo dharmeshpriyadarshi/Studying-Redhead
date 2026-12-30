@@ -4,18 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>02 The Workbench &mdash; Studying Redhead</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='10' fill='%230B0D12'/%3E%3Ccircle cx='12' cy='12' r='6.5' fill='%23E27A43'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' fill='%23121110'/%3E%3Crect x='6' y='6' width='12' height='12' fill='%23D9683A'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
-  <link rel="stylesheet" href="/workbench/assets/styles.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
+  <link rel="stylesheet" href="/static/styles.css?v=3">
 </head>
 <body>
-  <!-- UNIFIED 72px NAVIGATION BAR -->
   <header class="site-nav">
     <div class="site-nav-inner">
-      <a href="/" class="nav-brand" aria-label="Studying Redhead home">
-        <span class="nav-planet" aria-hidden="true"></span>
+      <a href="/" class="nav-brand">
         <span class="nav-wordmark">Studying Redhead</span>
       </a>
 
@@ -26,30 +24,28 @@
       </nav>
 
       <div class="nav-right">
-        <span class="nav-status status-false mono" id="global-alignment-badge">
-          <span class="status-dot" aria-hidden="true"></span>
-          Alignment: Unverified
+        <span class="status-marker is-unverified" id="global-alignment-badge">
+          <span class="status-glyph" aria-hidden="true">&#9633;</span> UNVERIFIED
         </span>
-        <button type="button" class="btn btn-primary" id="btn-reload">Reload Data</button>
+        <button type="button" class="nav-action-link" id="btn-reload">Reload Data</button>
       </div>
     </div>
   </header>
 
   <main class="wb-page">
     <div class="container">
-      <!-- Page Heading Band -->
       <section class="wb-header" aria-labelledby="wb-title">
-        <div class="wb-header-copy">
-          <p class="eyebrow mono">Chapter 02 &middot; Interactive Alignment Instrument</p>
+        <div>
+          <span class="section-num">02 &mdash; Interactive Instrument</span>
           <h1 class="page-title" id="wb-title">CTX / MOLA Alignment Workbench</h1>
           <div class="wb-header-meta">
-            <span>Product: <span class="mono wb-product-chip" id="header-product-id">Loading product&hellip;</span><a class="term-help" href="/guide#term-product-id" title="What is T01_000883_2006_XI_20N281W?">?</a></span>
+            <span>Product <span class="mono wb-product-chip" id="header-product-id">Loading product&hellip;</span><a class="term-help" href="/guide#term-product-id" title="What is T01_000883_2006_XI_20N281W?">?</a></span>
             <span>&middot;</span>
             <span id="header-subtitle">Read-only MRO CTX &harr; MOLA MEG128 alignment inspection</span>
           </div>
         </div>
         <div>
-          <a href="/guide" class="btn btn-outline">Open Field Guide Decoder &rarr;</a>
+          <a href="/guide" class="btn">Field Guide Decoder &rarr;</a>
         </div>
       </section>
 
@@ -67,7 +63,7 @@
 
       <!-- Error state -->
       <section id="state-error" class="state-panel state-error" role="alert" hidden>
-        <h2 class="card-title">Could not load alignment diagnostic</h2>
+        <h2 class="sub-heading">Could not load alignment diagnostic</h2>
         <p class="body-copy" id="error-message">The read-only API did not return a valid diagnostic bundle.</p>
         <div style="margin-top: 20px;">
           <button type="button" class="btn btn-primary" id="btn-retry">Retry request</button>
@@ -76,19 +72,18 @@
 
       <!-- Empty state -->
       <section id="state-empty" class="state-panel" hidden>
-        <h2 class="card-title">No diagnostic raster layers available</h2>
+        <h2 class="sub-heading">No diagnostic raster layers available</h2>
         <p class="body-copy">Generate <code>artifacts/ctx_ode/ctx_mola_alignment_diagnostic.json</code> via <code>python -m src.pipeline.mro_ctx_mola_alignment_diagnostic</code> and reload.</p>
         <div style="margin-top: 20px;">
           <button type="button" class="btn btn-primary" id="btn-empty-reload">Check again</button>
         </div>
       </section>
 
-      <!-- Active Workbench Content -->
+      <!-- Active Instrument -->
       <div id="workbench-content" hidden>
-        <!-- TIER 1: SPACIOUS PRIMARY 2-COLUMN WORKSPACE (CANVAS + HEATMAP ONLY) -->
+        <!-- TIER 1: FLAT HAIRLINE-DIVIDED CANVAS + 17x17 HEATMAP -->
         <section class="wb-primary-grid" aria-label="Primary spatial inspection workspace">
-          <!-- Left: Interactive Comparison Canvas -->
-          <div class="surface-panel">
+          <div class="wb-stage-pane">
             <div class="wb-toolbar">
               <div class="wb-toolbar-group">
                 <div class="segmented" role="group" aria-label="Comparison mode">
@@ -126,7 +121,7 @@
             <div class="wb-canvas-meta">
               <span id="layer-label-left">Left / Overlay: <strong>&mdash;</strong></span>
               <span id="layer-label-right">Right / Base: <strong>&mdash;</strong></span>
-              <span class="muted-caption">North &uarr; &middot; East &rarr; &middot; Arrow keys nudge</span>
+              <span class="caption">North &uarr; &middot; East &rarr; &middot; Arrow keys nudge</span>
             </div>
 
             <div class="viewport-frame" id="viewport-frame">
@@ -149,7 +144,7 @@
 
               <div class="control-group" id="mode-control-flip" hidden>
                 <button type="button" class="btn btn-primary" id="btn-flip-layer">Show MOLA layer (Space)</button>
-                <span class="muted-caption" id="val-flip-state">Viewing CTX overlay</span>
+                <span class="caption" id="val-flip-state">Viewing CTX overlay</span>
               </div>
 
               <div class="nudge-bar" role="group" aria-label="Alignment offset presets">
@@ -189,16 +184,15 @@
             </dl>
 
             <p class="wb-stage-note" id="shift-interpretation-note">
-              Preview rasters are 8-bit percentile-stretched summaries (not raw calibrated I/F). Array shift <code>(dy, dx)</code> follows the diagnostic search convention; ground motion is shown in km. <a href="/guide#term-dn" class="inline-link">Read why &rarr;</a>
+              Preview rasters are 8-bit percentile-stretched summaries (not raw calibrated I/F). Array shift <code>(dy, dx)</code> follows the diagnostic search convention; ground motion is shown in km. <a href="/guide#term-dn" class="inline-link">Read why</a>
             </p>
           </div>
 
-          <!-- Right: Dedicated 17x17 Shift Correlation Heatmap & Fine Nudge Panel -->
-          <aside class="surface-panel" aria-label="Shift correlation heatmap and offset controls">
+          <aside class="wb-heatmap-pane" aria-label="Shift correlation heatmap and offset controls">
             <div class="wb-panel-head">
               <div>
-                <h2 class="card-title">Shift Correlation Surface <a class="term-help" href="/guide#term-correlation" title="How to read the 17x17 shift correlation heatmap">?</a></h2>
-                <p class="muted-caption">Click or drag any cell (dy, dx &isin; [&minus;8, +8] px) to shift CTX live.</p>
+                <h2 class="sub-heading">Shift Correlation Surface <a class="term-help" href="/guide#term-correlation" title="How to read the 17x17 shift correlation heatmap">?</a></h2>
+                <p class="caption">Click or drag any cell (dy, dx &isin; [&minus;8, +8] px) to shift CTX live.</p>
               </div>
               <div class="segmented" role="group" aria-label="Correlation surface metric">
                 <button type="button" class="seg-btn active" data-surface="brightness_vs_hillshade" aria-pressed="true">Photo</button>
@@ -213,7 +207,7 @@
                   <span>dy</span>
                   <span>+8</span>
                 </div>
-                <div class="heatmap-wrap">
+                <div>
                   <canvas id="heatmap-canvas" tabindex="0" aria-label="17 by 17 shift correlation heatmap. Click a cell to apply that offset."></canvas>
                   <div class="heatmap-x-axis mono" aria-hidden="true">
                     <span>&minus;8</span>
@@ -223,9 +217,9 @@
                 </div>
               </div>
 
-              <div class="hm-meta-box">
+              <div class="hm-meta-band">
                 <div>
-                  <span class="muted-caption">Selected / hovered cell</span>
+                  <span class="caption">Selected / hovered cell</span>
                   <div class="hm-readout-val mono" id="hm-readout">Zero shift</div>
                 </div>
 
@@ -235,7 +229,7 @@
                   <span class="mono" id="hm-max">+0.30</span>
                 </div>
 
-                <p class="muted-caption">White outline: peak &middot; Amber ring: active shift &middot; Crosshair: (0, 0)</p>
+                <p class="caption">White outline: peak &middot; Sienna ring: active shift &middot; Crosshair: (0, 0)</p>
 
                 <div>
                   <span class="ctrl-label">Fine nudge (1 terrain pixel = 463 m)</span>
@@ -266,12 +260,11 @@
           </aside>
         </section>
 
-        <!-- TIER 2: SECONDARY ANALYSIS ROW (ORIENTATION & TERRAIN | VERIFICATION LEDGER) -->
+        <!-- TIER 2: FLAT HAIRLINE-DIVIDED ORIENTATION & VERIFICATION LEDGER -->
         <section class="wb-secondary-grid" aria-label="Orientation sanity check and verification ledger">
-          <!-- Left: Orientation Check + Terrain Stats -->
-          <div class="surface-panel">
-            <h2 class="card-title">Orientation Sanity Check <a class="term-help" href="/guide#term-orientation" title="Why test flips and 90-degree turns?">?</a></h2>
-            <p class="muted-caption" style="margin-bottom: 16px;">Unrotated CTX against MOLA hillshade beats every axis flip and 90&deg; rotation.</p>
+          <div class="wb-sec-left">
+            <h2 class="sub-heading">Orientation Sanity Check <a class="term-help" href="/guide#term-orientation" title="Why test flips and 90-degree turns?">?</a></h2>
+            <p class="caption" style="margin-bottom: 18px;">Unrotated CTX against MOLA hillshade beats every axis flip and 90&deg; rotation.</p>
 
             <div class="table-wrap">
               <table class="data-table">
@@ -290,13 +283,10 @@
             <dl class="kv-grid" id="kv-terrain"></dl>
           </div>
 
-          <!-- Right: Full Honest Verification Ledger -->
-          <div class="surface-panel">
+          <div class="wb-sec-right">
             <div class="ledger-header-row">
-              <div>
-                <h2 class="card-title" style="margin-bottom: 4px;">Verification Ledger <a class="term-help" href="/guide#term-ledger" title="What do these TRUE and FALSE checks mean?">?</a></h2>
-                <p class="muted-caption" id="ledger-summary">&mdash;</p>
-              </div>
+              <h2 class="sub-heading" style="margin: 0;">Verification Ledger <a class="term-help" href="/guide#term-ledger" title="What do these verification gates mean?">?</a></h2>
+              <span class="mono ledger-tally" id="ledger-summary">&mdash;</span>
             </div>
 
             <ul class="verdict-ledger" id="ledger-list"></ul>
@@ -306,14 +296,14 @@
                 Approve scientific alignment
               </button>
               <p class="guard-reason" id="approve-guard-reason">
-                Disabled: <code>ctx_mola_alignment_verified</code> is <code>false</code> and <code>scientific_processing_approved</code> is <code>false</code>. Warped spacecraft registration and USGS ISIS parity checks have not passed. <a href="/guide#term-ledger" class="inline-link">Why this stays locked &rarr;</a>
+                Disabled: <code>ctx_mola_alignment_verified</code> is <code>false</code> and <code>scientific_processing_approved</code> is <code>false</code>. Warped spacecraft registration and USGS ISIS parity checks have not passed. <a href="/guide#term-ledger" class="inline-link">Why this stays locked</a>
               </p>
             </div>
           </div>
         </section>
 
         <!-- TIER 3: READ-ONLY RESEARCH API EXPLORER -->
-        <section id="research-api" class="surface-panel api-section" aria-label="Read-only research API explorer">
+        <section id="research-api" class="api-section" aria-label="Read-only research API explorer">
           <div class="api-head">
             <div class="tablist" role="tablist" aria-label="Research API views">
               <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="context">Reference notes</button>
@@ -321,7 +311,7 @@
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sources">Source catalog</button>
               <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="audits">Raw audit JSON</button>
             </div>
-            <span class="mono muted-caption" id="api-status-line">Connected: /api/v1/audits/ctx_mola_alignment</span>
+            <span class="mono caption" id="api-status-line">Connected: /api/v1/audits/ctx_mola_alignment</span>
           </div>
 
           <div class="tab-panel" id="panel-context">
@@ -330,11 +320,11 @@
           </div>
 
           <div class="tab-panel" id="panel-capabilities" hidden>
-            <div id="capabilities-body" class="muted-caption">Select this tab to query <code>/api/v1/capabilities</code>.</div>
+            <div id="capabilities-body" class="caption">Select this tab to query <code>/api/v1/capabilities</code>.</div>
           </div>
 
           <div class="tab-panel" id="panel-sources" hidden>
-            <div id="sources-body" class="muted-caption">Select this tab to query <code>/api/v1/sources</code>.</div>
+            <div id="sources-body" class="caption">Select this tab to query <code>/api/v1/sources</code>.</div>
           </div>
 
           <div class="tab-panel" id="panel-audits" hidden>
@@ -360,23 +350,22 @@
     </div>
   </main>
 
-  <!-- UNIFIED CHAPTER-NEXT FOOTER -->
   <footer class="site-footer" aria-label="Chapter navigation">
     <div class="site-footer-inner">
       <div class="footer-copy">
-        <p class="eyebrow mono">Next Chapter &middot; 03 Field Guide</p>
-        <h2 class="footer-title">Want every term, number, and chart decoded in plain English?</h2>
+        <span class="section-num">03 &mdash; Next</span>
+        <h2 class="footer-title">Every technical term, <em>decoded in plain English.</em></h2>
         <p class="footer-desc">
           Read everyday analogies for hillshades, IoU overlap, DN values, MOLA planetary radius, and why our safety ledger stays intentionally locked.
         </p>
       </div>
       <div class="footer-actions">
-        <a href="/" class="btn btn-outline btn-lg">&larr; 01 / The Problem</a>
-        <a href="/guide" class="btn btn-primary btn-lg">03 / Open Field Guide &rarr;</a>
+        <a href="/" class="btn btn-lg">&larr; 01 / The Problem</a>
+        <a href="/guide" class="btn btn-primary btn-lg">Open 03 / Field Guide &rarr;</a>
       </div>
     </div>
   </footer>
 
-  <script src="/workbench/assets/app.js"></script>
+  <script src="/static/app.js?v=3"></script>
 </body>
 </html>

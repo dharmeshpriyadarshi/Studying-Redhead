@@ -163,20 +163,20 @@
   function heatmapColor(val, domainAbs) {
     const clamped = Math.max(-domainAbs, Math.min(domainAbs, val));
     const norm = clamped / domainAbs;
-    const base = [19, 22, 31];
+    const base = [26, 24, 22];
     if (norm < 0) {
       const u = -norm;
-      const target = [56, 128, 150];
+      const target = [71, 120, 130];
       return `rgb(${Math.round(base[0] + (target[0] - base[0]) * u)}, ${Math.round(base[1] + (target[1] - base[1]) * u)}, ${Math.round(base[2] + (target[2] - base[2]) * u)})`;
     }
     if (norm < 0.65) {
       const u = norm / 0.65;
-      const mid = [226, 122, 67];
+      const mid = [217, 104, 58];
       return `rgb(${Math.round(base[0] + (mid[0] - base[0]) * u)}, ${Math.round(base[1] + (mid[1] - base[1]) * u)}, ${Math.round(base[2] + (mid[2] - base[2]) * u)})`;
     }
     const u = (norm - 0.65) / 0.35;
-    const mid = [226, 122, 67];
-    const peak = [242, 169, 59];
+    const mid = [217, 104, 58];
+    const peak = [240, 179, 94];
     return `rgb(${Math.round(mid[0] + (peak[0] - mid[0]) * u)}, ${Math.round(mid[1] + (peak[1] - mid[1]) * u)}, ${Math.round(mid[2] + (peak[2] - mid[2]) * u)})`;
   }
 
@@ -246,7 +246,7 @@
 
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#080A0F";
+    ctx.fillStyle = "#0C0B0A";
     ctx.fillRect(0, 0, targetW, targetH);
 
     // Matches Python _shift_surface: src[r, c] vs dst[r - dy, c - dx]
@@ -292,7 +292,7 @@
           ctx.stroke();
         }
         if (showShiftedFrame && (state.dx !== 0 || state.dy !== 0)) {
-          ctx.strokeStyle = "#F2A93B";
+          ctx.strokeStyle = "#D9683A";
           ctx.setLineDash([5, 4]);
           ctx.lineWidth = 1.5;
           const ox = shiftColPx * cellW;
@@ -307,16 +307,16 @@
       const bx = boxX + 12;
       const by = boxY + boxH - 14;
       ctx.save();
-      ctx.fillStyle = "rgba(10, 13, 15, 0.72)";
+      ctx.fillStyle = "rgba(18, 17, 16, 0.84)";
       ctx.fillRect(bx - 4, by - 14, Math.max(barPx + 8, 86), 22);
-      ctx.strokeStyle = "#e6ebf0";
+      ctx.strokeStyle = "#F2ECE4";
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(bx, by);
       ctx.lineTo(bx + barPx, by);
       ctx.stroke();
-      ctx.fillStyle = "#e6ebf0";
-      ctx.font = '12px "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace';
+      ctx.fillStyle = "#F2ECE4";
+      ctx.font = '12px "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace';
       ctx.fillText(`~${km} km (10 px)`, bx, by - 4);
       ctx.restore();
     };
@@ -335,7 +335,7 @@
       drawOverlayHelpers(leftX, topY, imgW, imgH, false);
       drawOverlayHelpers(rightX, topY, imgW, imgH, true);
 
-      ctx.fillStyle = "#212636";
+      ctx.fillStyle = "#2B2824";
       ctx.fillRect(halfW, 0, gap, targetH);
 
       state.drawBox = { x: leftX, y: topY, w: imgW, h: imgH, side: true, rightX };
@@ -466,7 +466,7 @@
     const pY = surf.shifts.indexOf(surf.best_shift.dy);
     const pX = surf.shifts.indexOf(surf.best_shift.dx);
     if (pY >= 0 && pX >= 0) {
-      ctx.strokeStyle = "#e6ebf0";
+      ctx.strokeStyle = "#F2ECE4";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(pX * cell + 1, pY * cell + 1, cell - 2, cell - 2);
     }
@@ -474,10 +474,10 @@
     const aY = surf.shifts.indexOf(state.dy);
     const aX = surf.shifts.indexOf(state.dx);
     if (aY >= 0 && aX >= 0) {
-      ctx.strokeStyle = "#080A0F";
+      ctx.strokeStyle = "#0C0B0A";
       ctx.lineWidth = 3;
       ctx.strokeRect(aX * cell + 0.5, aY * cell + 0.5, cell - 1, cell - 1);
-      ctx.strokeStyle = "#F2A93B";
+      ctx.strokeStyle = "#D9683A";
       ctx.lineWidth = 1.5;
       ctx.strokeRect(aX * cell + 0.5, aY * cell + 0.5, cell - 1, cell - 1);
     }
@@ -541,8 +541,8 @@
       `MRO CTX vs. MOLA MEG128 (${d.grid_dimensions.rows}\u00d7${d.grid_dimensions.cols} patch \u00b7 ${d.grid_dimensions.mola_scale_km_per_px} km/px \u00b7 ~${d.grid_dimensions.resolution_ratio_approx}\u00d7 ratio)`;
 
     const verified = d.ctx_mola_alignment_verified === true;
-    els["global-alignment-badge"].className = `nav-status mono ${verified ? "status-true" : "status-false"}`;
-    els["global-alignment-badge"].innerHTML = `<span class="status-dot" aria-hidden="true"></span>${verified ? "Alignment: Verified" : "Alignment: Unverified"}`;
+    els["global-alignment-badge"].className = `status-marker ${verified ? "is-verified" : "is-unverified"}`;
+    els["global-alignment-badge"].innerHTML = `<span class="status-glyph" aria-hidden="true">${verified ? "\u25a0" : "\u25a1"}</span> ${verified ? "VERIFIED" : "UNVERIFIED"}`;
 
     const rows = [
       ["Photo vs. hillshade", d.correlations.brightness_vs_hillshade],
@@ -583,7 +583,7 @@
     els["ledger-summary"].textContent = `${passed} of ${ledger.length} checks verified \u00b7 ${ledger.length - passed} still open`;
     els["ledger-list"].innerHTML = ledger.map((item) => `
       <li class="verdict-row">
-        <span class="status-pill ${item.verified ? "status-pill-true" : "status-pill-false"} mono">${item.verified ? "TRUE" : "FALSE"}</span>
+        <span class="status-marker ${item.verified ? "is-verified" : "is-unverified"}"><span class="status-glyph" aria-hidden="true">${item.verified ? "\u25a0" : "\u25a1"}</span> ${item.verified ? "VERIFIED" : "UNVERIFIED"}</span>
         <div>
           <div class="verdict-label">${escapeHtml(item.label)}</div>
           <code class="verdict-id">${escapeHtml(item.id)}</code>

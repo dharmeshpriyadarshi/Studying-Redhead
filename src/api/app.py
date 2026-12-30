@@ -22,7 +22,12 @@ STATIC_ASSETS = {
     "app.js": "application/javascript; charset=utf-8",
     "problem.js": "application/javascript; charset=utf-8",
     "guide.js": "application/javascript; charset=utf-8",
-    "mars-horizon.jpg": "image/jpeg",
+}
+
+MEDIA_ASSETS = {
+    "mars-hero.jpg": "image/jpeg",
+    "mars-hero.png": "image/png",
+    "mars-hero.webp": "image/webp",
 }
 
 AUDIT_FILES = {
@@ -52,9 +57,11 @@ AUDIT_FILES = {
 MAX_AUDIT_BYTES = 1_000_000
 
 
-def _serve_workbench_file(filename: str, media_type: str) -> FileResponse:
+def _serve_workbench_file(
+    relative_path: str, media_type: str
+) -> FileResponse:
     base = STATIC_DIR.resolve()
-    target = (base / filename).resolve()
+    target = (base / relative_path).resolve()
     if not target.is_relative_to(base) or not target.is_file():
         raise HTTPException(
             status_code=404,
@@ -99,6 +106,7 @@ def create_app(project_root=None):
             "guide.html", "text/html; charset=utf-8"
         )
 
+    @app.get("/static/{asset_name}", include_in_schema=False)
     @app.get("/workbench/assets/{asset_name}", include_in_schema=False)
     def workbench_asset(asset_name: str):
         media_type = STATIC_ASSETS.get(asset_name)
@@ -108,6 +116,16 @@ def create_app(project_root=None):
                 detail="Unknown workbench asset.",
             )
         return _serve_workbench_file(asset_name, media_type)
+
+    @app.get("/static/assets/{asset_name}", include_in_schema=False)
+    def static_media_asset(asset_name: str):
+        media_type = MEDIA_ASSETS.get(asset_name)
+        if media_type is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Unknown media asset.",
+            )
+        return _serve_workbench_file(f"assets/{asset_name}", media_type)
 
     @app.get("/api/v1/health")
     def health():
