@@ -435,3 +435,102 @@ def test_additional_ctx_audit_requires_approval_flag(
     )
 
     assert response.status_code == 503
+
+
+# --- Frontend routes, static assets, and alignment audit tests ---
+
+
+@pytest.mark.parametrize(
+    ("route", "expected_snippet"),
+    [
+        ("/", "01 The Problem"),
+        ("/workbench", "02 The Workbench"),
+        ("/guide", "03 Field Guide"),
+    ],
+)
+def test_editorial_html_routes_served(client, route, expected_snippet):
+    response = client.get(route)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    body = response.text
+    assert expected_snippet in body
+    assert 'href="/static/styles.css?v=5"' in body
+    assert 'src="/static/orbiter-bg.js?v=5"' in body
+
+
+@pytest.mark.parametrize(
+    ("url", "expected_type"),
+    [
+        ("/static/styles.css", "text/css"),
+        ("/static/app.js", "application/javascript"),
+        ("/static/problem.js", "application/javascript"),
+        ("/static/guide.js", "application/javascript"),
+        ("/static/orbiter-bg.js", "application/javascript"),
+        ("/workbench/assets/styles.css", "text/css"),
+    ],
+)
+def test_allowlisted_static_assets_served(client, url, expected_type):
+    response = client.get(url)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith(expected_type)
+    assert len(response.content) > 0
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/static/unknown.js",
+        "/static/mars-hero.jpg",
+        "/workbench/assets/app.py",
+    ],
+)
+def test_unknown_static_asset_returns_404(client, url):
+    response = client.get(url)
+
+    assert response.status_code == 404
+
+
+def test_missing_static_file_on_disk_returns_404(client, monkeypatch, tmp_path):
+    from src.api import app as api_module
+
+    monkeypatch.setattr(api_module, "STATIC_DIR", tmp_path)
+    response = client.get("/static/styles.css")
+
+    assert response.status_code == 404
+
+
+def test_ctx_mola_alignment_audit_available(client, api_root):
+    write_audit(
+        api_root,
+        "ctx_mola_alignment",
+        {
+            "audit_kind": "mro_ctx_mola_alignment_diagnostic",
+            "product_id": "T01_000883_2006_XI_20N281W",
+            "ctx_mola_alignment_verified": False,
+            "scientific_processing_approved": False,
+        },
+    )
+
+    response = client.get("/api/v1/audits/ctx_mola_alignment")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["audit_id"] == "ctx_mola_alignment"
+    assert body["scientific_processing_approved"] is False
+    assert body["data"]["ctx_mola_alignment_verified"] is False
+
+
+def test_ctx_mola_alignment_audit_missing_and_approval_guard(client, api_root):
+    assert client.get("/api/v1/audits/ctx_mola_alignment").status_code == 404
+
+    write_audit(
+        api_root,
+        "ctx_mola_alignment",
+        {
+            "audit_kind": "mro_ctx_mola_alignment_diagnostic",
+            "scientific_processing_approved": True,
+        },
+    )
+    assert client.get("/api/v1/audits/ctx_mola_alignment").status_code == 503

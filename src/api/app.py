@@ -25,12 +25,6 @@ STATIC_ASSETS = {
     "orbiter-bg.js": "application/javascript; charset=utf-8",
 }
 
-MEDIA_ASSETS = {
-    "mars-hero.jpg": "image/jpeg",
-    "mars-hero.png": "image/png",
-    "mars-hero.webp": "image/webp",
-}
-
 AUDIT_FILES = {
     "mola_scientific": Path(
         "artifacts/pds_archive/mola_scientific_label_audit.json"
@@ -117,16 +111,6 @@ def create_app(project_root=None):
                 detail="Unknown workbench asset.",
             )
         return _serve_workbench_file(asset_name, media_type)
-
-    @app.get("/static/assets/{asset_name}", include_in_schema=False)
-    def static_media_asset(asset_name: str):
-        media_type = MEDIA_ASSETS.get(asset_name)
-        if media_type is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Unknown media asset.",
-            )
-        return _serve_workbench_file(f"assets/{asset_name}", media_type)
 
     @app.get("/api/v1/health")
     def health():
