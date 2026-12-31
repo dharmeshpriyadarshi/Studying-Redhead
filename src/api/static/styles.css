@@ -1740,3 +1740,40 @@ input[type="range"] {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Workbench Projection Comparison Bar (Unwarped vs. SPICE/DEM) */
+.wb-projection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 24px;
+  background: rgba(24, 22, 20, 0.86);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+}
+
+.wb-projection-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.wb-projection-summary {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.wb-projection-summary strong {
+  color: var(--data-ctx);
+  font-weight: 500;
+}
+
+.seg-btn:disabled {
+  color: var(--text-muted);
+  opacity: 0.45;
+  cursor: not-allowed;
+}

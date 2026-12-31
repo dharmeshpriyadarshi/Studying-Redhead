@@ -18,6 +18,7 @@ or scientific processing approval.
 
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 from typing import Callable
@@ -34,6 +35,7 @@ from src.pipeline import mro_spice_t01_audit as t01_audit
 
 
 PRODUCT_ID = dem_mod.PRODUCT_ID
+DEFAULT_OUTPUT_PATH = edr_mod.CTX_ODE_ROOT / "ctx_warped_alignment_audit.json"
 LATTICE_ROWS = 13
 LATTICE_COLS = 9
 HELD_OUT_POINTS = (
@@ -76,6 +78,8 @@ def _masked_shift_surface(
     src_mask: np.ndarray,
     dst: np.ndarray,
     max_shift: int = MAX_SHIFT_PX,
+    *,
+    include_grid: bool = False,
 ) -> dict:
     if max_shift < 1:
         raise CTXWarpedAlignmentAuditError("max_shift must be >= 1")
@@ -116,7 +120,7 @@ def _masked_shift_surface(
             sub_dx += float(np.clip(0.5 * (x_m - x_p) / denom_x, -0.5, 0.5))
 
     scale_m = diag_mod.MOLA_SCALE_KM_PER_PX * 1000.0
-    return {
+    result = {
         "max_shift_px": int(max_shift),
         "valid_cells": int(np.sum(src_mask & np.isfinite(src))),
         "zero_shift_corr": round(float(zero), 5),
@@ -135,6 +139,31 @@ def _masked_shift_surface(
             3,
         ),
     }
+    if include_grid:
+        result["shifts"] = shifts
+        result["grid"] = [
+            [round(float(v), 5) for v in row] for row in grid
+        ]
+    return result
+
+
+def _to_masked_u8_b64(
+    arr: np.ndarray,
+    mask: np.ndarray,
+    *,
+    p_low: float = 1.0,
+    p_high: float = 99.0,
+) -> str:
+    valid = mask & np.isfinite(arr)
+    scaled = np.zeros(arr.shape, dtype=np.uint8)
+    if np.any(valid):
+        vals = arr[valid]
+        lo = float(np.percentile(vals, p_low))
+        hi = float(np.percentile(vals, p_high))
+        if hi > lo:
+            norm = np.clip((vals - lo) / (hi - lo), 0.0, 1.0)
+            scaled[valid] = np.rint(norm * 255.0).astype(np.uint8)
+    return base64.b64encode(scaled.tobytes()).decode("ascii")
 
 
 def _erode_mask(mask: np.ndarray, passes: int = 1) -> np.ndarray:
@@ -593,7 +622,7 @@ def audit_ctx_warped_alignment(
                 ctx_dem_dark, m_dem, lambert
             ),
             "spice_dem_cal_vs_lambert": _masked_shift_surface(
-                ctx_dem_cal, m_dem, lambert
+                ctx_dem_cal, m_dem, lambert, include_grid=True
             ),
             "spice_ellipsoid_cal_vs_lambert": _masked_shift_surface(
                 ctx_ell_cal, m_ell, lambert
@@ -614,7 +643,7 @@ def audit_ctx_warped_alignment(
                 raw_dem_grad, m_dem_g, lam_grad
             ),
             "spice_dem_cal_grad_vs_lambert_grad": _masked_shift_surface(
-                cal_dem_grad, m_dem_g, lam_grad
+                cal_dem_grad, m_dem_g, lam_grad, include_grid=True
             ),
         }
 
@@ -721,7 +750,25 @@ def audit_ctx_warped_alignment(
             "radiometric_profiles": rad["profiles"],
             "comparisons": comparisons,
             "orientation_checks": ori_checks,
-            "spice_dem_lattice_evaluated": True,
+            "layers_u8_b64": {
+                "ctx_warped_cal": _to_masked_u8_b64(ctx_dem_cal, m_dem),
+                "ctx_warped_mask": base64.b64encode(
+                    (m_dem.astype(np.uint8) * 255).tobytes()
+                ).decode("ascii"),
+                "mola_lambert": diag_mod._to_u8_b64(
+                    lambert, p_low=0.0, p_high=100.0
+                ),
+                "mola_elevation": diag_mod._to_u8_b64(
+                    patch_km, p_low=0.0, p_high=100.0
+                ),
+                "ctx_warped_grad": _to_masked_u8_b64(cal_dem_grad, m_dem_g),
+                "ctx_warped_grad_mask": base64.b64encode(
+                    (m_dem_g.astype(np.uint8) * 255).tobytes()
+                ).decode("ascii"),
+                "mola_lambert_grad": diag_mod._to_u8_b64(
+                    lam_grad, p_low=1.0, p_high=99.0
+                ),
+            },            "spice_dem_lattice_evaluated": True,
             "spline_validation_within_tolerance": True,
             "ctxcal_radiometry_applied": True,
             "vignetting_bias_quantified": True,
@@ -742,6 +789,16 @@ def audit_ctx_warped_alignment(
         raise CTXWarpedAlignmentAuditError("SPICE kernel pool not restored")
 
     return report
+
+
+def write_warped_alignment_audit(
+    output_path: Path = DEFAULT_OUTPUT_PATH,
+) -> Path:
+    payload = audit_ctx_warped_alignment()
+    out = Path(output_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return out
 
 
 def main() -> None:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 from pathlib import Path
 
@@ -522,3 +523,50 @@ def test_main_prints_json(monkeypatch, capsys):
     mod.main()
     parsed = json.loads(capsys.readouterr().out)
     assert parsed == stub
+
+def test_masked_u8_b64_and_write_warped_alignment_audit(monkeypatch, tmp_path):
+    arr = np.linspace(10.0, 50.0, 16).reshape(4, 4)
+    mask = np.zeros((4, 4), dtype=bool)
+    mask[1:3, 1:3] = True
+    decoded = np.frombuffer(
+        base64.b64decode(mod._to_masked_u8_b64(arr, mask, p_low=0.0, p_high=100.0)),
+        dtype=np.uint8,
+    ).reshape(4, 4)
+    assert int(decoded[0, 0]) == 0
+    assert int(decoded[mask].min()) == 0
+    assert int(decoded[mask].max()) == 255
+
+    # Constant masked region & empty mask both encode cleanly to zeros
+    const_dec = np.frombuffer(
+        base64.b64decode(mod._to_masked_u8_b64(np.full((4, 4), 5.0), mask)),
+        dtype=np.uint8,
+    )
+    assert np.all(const_dec == 0)
+    empty_dec = np.frombuffer(
+        base64.b64decode(mod._to_masked_u8_b64(arr, np.zeros((4, 4), dtype=bool))),
+        dtype=np.uint8,
+    )
+    assert np.all(empty_dec == 0)
+
+    # include_grid=True returns full 17x17 or (2m+1)x(2m+1) grid
+    surf = mod._masked_shift_surface(
+        _synthetic_terrain(24, 24),
+        np.ones((24, 24), dtype=bool),
+        _synthetic_terrain(24, 24),
+        max_shift=2,
+        include_grid=True,
+    )
+    assert surf["shifts"] == [-2, -1, 0, 1, 2]
+    assert len(surf["grid"]) == 5 and len(surf["grid"][0]) == 5
+
+    # write_warped_alignment_audit writes valid JSON artifact
+    stub = {
+        "audit_kind": "mro_spice_ctx_t01_warped_alignment_audit",
+        "ctx_mola_alignment_verified": False,
+        "scientific_processing_approved": False,
+    }
+    monkeypatch.setattr(mod, "audit_ctx_warped_alignment", lambda: stub)
+    out_file = tmp_path / "nested" / "ctx_warped_alignment_audit.json"
+    written = mod.write_warped_alignment_audit(output_path=out_file)
+    assert written == out_file
+    assert json.loads(out_file.read_text(encoding="utf-8")) == stub

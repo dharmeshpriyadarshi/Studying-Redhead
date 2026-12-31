@@ -48,10 +48,15 @@
 
   const state = {
     data: null,
+    warpedData: null,
+    projection: "unwarped",
     rows: 0,
     cols: 0,
     layersRaw: {},
+    layersMask: {},
     layerCanvases: {},
+    activeSurfaces: {},
+    activeOrientationChecks: [],
     mode: "swipe",
     pair: "brightness_hillshade",
     surface: "brightness_vs_hillshade",
@@ -74,7 +79,7 @@
       "header-product-id", "header-subtitle", "global-alignment-badge",
       "btn-reload", "state-loading", "state-error", "error-message", "btn-retry",
       "state-empty", "btn-empty-reload", "workbench-content",
-      "select-pair", "btn-resample", "btn-grid-overlay",
+      "btn-proj-warped", "projection-summary", "select-pair", "btn-resample", "btn-grid-overlay",
       "layer-label-left", "layer-label-right",
       "viewport-frame", "comparison-canvas", "swipe-handle",
       "mode-control-swipe", "mode-control-blend", "mode-control-flip",
@@ -126,7 +131,7 @@
     return [218, 198, 174];
   }
 
-  function buildLayerCanvas(key, bytes, rows, cols) {
+  function buildLayerCanvas(key, bytes, rows, cols, maskBytes = null) {
     const c = document.createElement("canvas");
     c.width = cols;
     c.height = rows;
@@ -137,7 +142,8 @@
     for (let r = 0; r < rows; r += 1) {
       const cy = rows - 1 - r;
       for (let col = 0; col < cols; col += 1) {
-        const val = bytes[r * cols + col];
+        const idx = r * cols + col;
+        const val = bytes[idx];
         const p = (cy * cols + col) * 4;
         if (key === "mola_elevation") {
           const [rr, gg, bb] = colorElevation(val);
@@ -153,7 +159,7 @@
           d[p + 1] = val;
           d[p + 2] = val;
         }
-        d[p + 3] = 255;
+        d[p + 3] = maskBytes ? (maskBytes[idx] > 0 ? 255 : 0) : 255;
       }
     }
     ctx.putImageData(img, 0, 0);
@@ -196,7 +202,7 @@
   }
 
   function getActiveSurfaceObj() {
-    return state.data.correlations[state.surface];
+    return state.activeSurfaces[state.surface];
   }
 
   function getCorrAt(surfaceObj, dy, dx) {
@@ -527,7 +533,9 @@
       const sRow = row + state.dy;
       const sCol = col + state.dx;
       const inBounds = sRow >= 0 && sRow < state.rows && sCol >= 0 && sCol < state.cols;
-      const ovDn = inBounds ? state.layersRaw[def.overlayKey][sRow * state.cols + sCol] : "out";
+      const ovMask = state.layersMask[def.overlayKey];
+      const inSwath = inBounds && (!ovMask || ovMask[sRow * state.cols + sCol] > 0);
+      const ovDn = inSwath ? state.layersRaw[def.overlayKey][sRow * state.cols + sCol] : "out";
       els["tel-dn"].textContent = `${baseDn} / ${ovDn}`;
     } else {
       els["tel-dn"].textContent = `${baseDn} / --`;
@@ -544,22 +552,34 @@
     els["global-alignment-badge"].className = `status-marker ${verified ? "is-verified" : "is-unverified"}`;
     els["global-alignment-badge"].innerHTML = `<span class="status-glyph" aria-hidden="true">${verified ? "\u25a0" : "\u25a1"}</span> ${verified ? "VERIFIED" : "UNVERIFIED"}`;
 
-    const rows = [
-      ["Photo vs. hillshade", d.correlations.brightness_vs_hillshade],
-      ["Edges vs. slopes", d.correlations.edge_vs_slope],
-    ];
-    els["tbody-surface-summary"].innerHTML = rows.map(([name, s]) => `
+    const isWarped = state.projection === "warped" && state.warpedData;
+    const rows = isWarped
+      ? [
+          ["SPICE/DEM cal vs. Lambertian", state.activeSurfaces.brightness_vs_hillshade],
+          ["SPICE/DEM grad vs. Lambertian grad", state.activeSurfaces.edge_vs_slope],
+        ]
+      : [
+          ["Photo vs. hillshade", state.activeSurfaces.brightness_vs_hillshade],
+          ["Edges vs. slopes", state.activeSurfaces.edge_vs_slope],
+        ];
+    els["tbody-surface-summary"].innerHTML = rows.map(([name, s]) => {
+      const offsetText = s.subpixel_peak
+        ? `${s.integer_shift_radial_km.toFixed(2)} km (${Math.round(s.subpixel_peak.radial_m)} m sub)`
+        : `~${s.best_shift_approx_km.radial_km.toFixed(2)} km`;
+      return `
       <tr>
         <td>${name}</td>
         <td class="num">${fmtSigned(s.zero_shift_corr, 4)}</td>
         <td class="num">${fmtSigned(s.best_shift.corr, 4)}</td>
         <td class="num">(${s.best_shift.dy >= 0 ? "+" : ""}${s.best_shift.dy}, ${s.best_shift.dx >= 0 ? "+" : ""}${s.best_shift.dx})</td>
-        <td class="num">~${s.best_shift_approx_km.radial_km.toFixed(2)} km</td>
+        <td class="num">${offsetText}</td>
       </tr>
-    `).join("");
+    `;
+    }).join("");
 
-    const bestOri = d.correlations.orientation_checks.reduce((a, b) => (b.best_corr > a.best_corr ? b : a));
-    els["tbody-orientation"].innerHTML = d.correlations.orientation_checks.map((o) => `
+    const oriList = state.activeOrientationChecks;
+    const bestOri = oriList.reduce((a, b) => (b.best_corr > a.best_corr ? b : a));
+    els["tbody-orientation"].innerHTML = oriList.map((o) => `
       <tr class="${o.orientation === bestOri.orientation ? "row-best" : ""}">
         <td class="mono">${o.orientation}</td>
         <td class="num">${fmtSigned(o.zero_shift_corr, 4)}</td>
@@ -595,7 +615,21 @@
     els["btn-approve"].disabled = !(d.ctx_mola_alignment_verified === true && d.scientific_processing_approved === true);
 
     const ref = d.reference_context;
-    els["context-summary-text"].textContent = ref.alignment_status_summary;
+    if (isWarped) {
+      const w = state.warpedData;
+      const wCal = w.comparisons.spice_dem_cal_vs_lambert;
+      const wGrad = w.comparisons.spice_dem_cal_grad_vs_lambert_grad;
+      els["projection-summary"].innerHTML =
+        `8-kernel SPICE/DEM + ctxcal.txt &middot; peak <strong>(0, 0)</strong> &middot; sub-pixel <strong>${Math.round(wCal.subpixel_peak.radial_m)} m</strong> Lambertian / <strong>${Math.round(wGrad.subpixel_peak.radial_m)} m</strong> grad`;
+      els["context-summary-text"].textContent =
+        `8-kernel SPICE/DEM ray projection (spline max err ${w.projection_model.spline_held_out_validation.max_error_m} m) + ctxcal.txt flat-fielding collapses the ~3.5-4.3 km unwarped drift to (0, 0) integer shift (${wCal.subpixel_peak.radial_m} m Lambertian; ${wGrad.subpixel_peak.radial_m} m gradient). Native 5.6 m CTX registration and USGS ISIS parity remain unverified.`;
+    } else {
+      const b0 = d.correlations.brightness_vs_hillshade.best_shift;
+      const km0 = d.correlations.brightness_vs_hillshade.best_shift_approx_km.radial_km;
+      els["projection-summary"].innerHTML =
+        `Unwarped bounding box &middot; peak <strong>(${b0.dy}, ${b0.dx})</strong> ~${km0.toFixed(2)} km${state.warpedData ? " &middot; switch to SPICE/DEM to see (0, 0) collapse" : ""}`;
+      els["context-summary-text"].textContent = ref.alignment_status_summary;
+    }
     els["kv-reference"].innerHTML = `
       <div><dt>MROX_0005 rows audited</dt><dd class="mono">${ref.mrox0005_rows_audited}</dd></div>
       <div><dt>ODE outline IoU (NONE)</dt><dd class="mono">${ref.ode_outline_iou_none.toFixed(4)}</dd></div>
@@ -612,6 +646,90 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function syncProjectionButtons() {
+    document.querySelectorAll("[data-projection]").forEach((b) => {
+      const active = b.dataset.projection === state.projection;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function applyProjection(mode) {
+    if (!state.data) return;
+    state.projection = mode === "warped" && state.warpedData ? "warped" : "unwarped";
+    syncProjectionButtons();
+
+    state.layersRaw = {};
+    state.layersMask = {};
+    state.layerCanvases = {};
+
+    if (state.projection === "warped") {
+      const w = state.warpedData;
+      const wl = w.layers_u8_b64;
+      const calMask = decodeBase64Bytes(wl.ctx_warped_mask);
+      const gradMask = decodeBase64Bytes(wl.ctx_warped_grad_mask);
+
+      const mapped = {
+        ctx_brightness: [decodeBase64Bytes(wl.ctx_warped_cal), calMask],
+        mola_hillshade: [decodeBase64Bytes(wl.mola_lambert), null],
+        mola_elevation: [decodeBase64Bytes(wl.mola_elevation), null],
+        ctx_edge: [decodeBase64Bytes(wl.ctx_warped_grad), gradMask],
+        mola_edge: [decodeBase64Bytes(wl.mola_lambert_grad), null],
+      };
+
+      for (const [key, [bytes, mask]] of Object.entries(mapped)) {
+        state.layersRaw[key] = bytes;
+        state.layersMask[key] = mask;
+        state.layerCanvases[key] = buildLayerCanvas(key, bytes, state.rows, state.cols, mask);
+      }
+
+      PAIR_DEFS.brightness_hillshade.baseLabel = "MOLA IAU_MARS Lambertian";
+      PAIR_DEFS.brightness_hillshade.overlayLabel = "SPICE/DEM calibrated CTX";
+      PAIR_DEFS.edge_slope.baseLabel = "MOLA Lambertian gradient";
+      PAIR_DEFS.edge_slope.overlayLabel = "SPICE/DEM CTX gradient";
+      PAIR_DEFS.brightness_elevation.overlayLabel = "SPICE/DEM calibrated CTX";
+      PAIR_DEFS.single_ctx.baseLabel = "SPICE/DEM calibrated CTX (shifted)";
+      PAIR_DEFS.single_hillshade.baseLabel = "MOLA IAU_MARS Lambertian";
+
+      state.activeSurfaces = {
+        brightness_vs_hillshade: w.comparisons.spice_dem_cal_vs_lambert,
+        edge_vs_slope: w.comparisons.spice_dem_cal_grad_vs_lambert_grad,
+      };
+      state.activeOrientationChecks = w.orientation_checks;
+      els["api-status-line"].textContent = `Loaded /api/v1/audits/ctx_warped_alignment \u00b7 SPICE/DEM ${state.rows}\u00d7${state.cols}`;
+    } else {
+      const d = state.data;
+      for (const [key, b64] of Object.entries(d.layers_u8_b64)) {
+        const bytes = decodeBase64Bytes(b64);
+        state.layersRaw[key] = bytes;
+        state.layersMask[key] = null;
+        state.layerCanvases[key] = buildLayerCanvas(key, bytes, state.rows, state.cols, null);
+      }
+
+      PAIR_DEFS.brightness_hillshade.baseLabel = "MOLA hillshade (simulated sun)";
+      PAIR_DEFS.brightness_hillshade.overlayLabel = "CTX brightness preview";
+      PAIR_DEFS.edge_slope.baseLabel = "MOLA slope gradient";
+      PAIR_DEFS.edge_slope.overlayLabel = "CTX edge gradient";
+      PAIR_DEFS.brightness_elevation.overlayLabel = "CTX brightness preview";
+      PAIR_DEFS.single_ctx.baseLabel = "CTX brightness preview (shifted)";
+      PAIR_DEFS.single_hillshade.baseLabel = "MOLA hillshade";
+
+      state.activeSurfaces = {
+        brightness_vs_hillshade: d.correlations.brightness_vs_hillshade,
+        edge_vs_slope: d.correlations.edge_vs_slope,
+      };
+      state.activeOrientationChecks = d.correlations.orientation_checks;
+      els["api-status-line"].textContent = `Loaded /api/v1/audits/ctx_mola_alignment \u00b7 unwarped ${state.rows}\u00d7${state.cols}`;
+    }
+
+    state.dx = 0;
+    state.dy = 0;
+    renderTablesAndLedger();
+    updateTelemetry();
+    renderComparison();
+    renderHeatmap();
   }
 
   async function loadDiagnostic() {
@@ -635,23 +753,41 @@
       state.data = d;
       state.rows = d.grid_dimensions.rows;
       state.cols = d.grid_dimensions.cols;
-      state.layersRaw = {};
-      state.layerCanvases = {};
 
-      for (const [key, b64] of Object.entries(d.layers_u8_b64)) {
-        const bytes = decodeBase64Bytes(b64);
-        state.layersRaw[key] = bytes;
-        state.layerCanvases[key] = buildLayerCanvas(key, bytes, state.rows, state.cols);
+      // Optionally load SPICE/DEM-projected alignment bundle (graceful fallback if not yet generated)
+      state.warpedData = null;
+      try {
+        const wResp = await fetch("/api/v1/audits/ctx_warped_alignment", { cache: "no-store" });
+        if (wResp.ok) {
+          const wEnv = await wResp.json();
+          const wd = wEnv && wEnv.data ? wEnv.data : null;
+          if (
+            wd &&
+            wd.layers_u8_b64 &&
+            wd.comparisons &&
+            wd.comparisons.spice_dem_cal_vs_lambert &&
+            wd.comparisons.spice_dem_cal_vs_lambert.grid
+          ) {
+            state.warpedData = wd;
+          }
+        }
+      } catch (_ignored) {
+        state.warpedData = null;
       }
 
-      state.dx = 0;
-      state.dy = 0;
+      if (els["btn-proj-warped"]) {
+        els["btn-proj-warped"].disabled = !state.warpedData;
+        els["btn-proj-warped"].title = state.warpedData
+          ? "View 8-kernel SPICE/DEM-projected and ctxcal.txt-calibrated T01 over IAU_MARS Lambertian shading"
+          : "Generate ctx_warped_alignment_audit.json to enable SPICE/DEM projection view";
+      }
+
+      if (state.projection === "warped" && !state.warpedData) {
+        state.projection = "unwarped";
+      }
+
       setScreenState("ready");
-      renderTablesAndLedger();
-      updateTelemetry();
-      renderComparison();
-      renderHeatmap();
-      els["api-status-line"].textContent = `Loaded /api/v1/audits/ctx_mola_alignment \u00b7 ${state.rows}\u00d7${state.cols} rasters`;
+      applyProjection(state.projection);
     } catch (err) {
       setScreenState("error", err && err.message ? err.message : "Failed to load diagnostic payload.");
     }
@@ -826,13 +962,13 @@
 
     els["preset-zero"].addEventListener("click", () => setShift(0, 0));
     els["preset-brightness"].addEventListener("click", () => {
-      const b = state.data.correlations.brightness_vs_hillshade.best_shift;
+      const b = state.activeSurfaces.brightness_vs_hillshade.best_shift;
       state.surface = "brightness_vs_hillshade";
       syncSurfaceButtons();
       setShift(b.dy, b.dx);
     });
     els["preset-edge"].addEventListener("click", () => {
-      const b = state.data.correlations.edge_vs_slope.best_shift;
+      const b = state.activeSurfaces.edge_vs_slope.best_shift;
       state.surface = "edge_vs_slope";
       syncSurfaceButtons();
       setShift(b.dy, b.dx);

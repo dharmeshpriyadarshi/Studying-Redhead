@@ -455,8 +455,8 @@ def test_editorial_html_routes_served(client, route, expected_snippet):
     assert response.headers["content-type"].startswith("text/html")
     body = response.text
     assert expected_snippet in body
-    assert 'href="/static/styles.css?v=5"' in body
-    assert 'src="/static/orbiter-bg.js?v=5"' in body
+    assert 'href="/static/styles.css?v=6"' in body
+    assert 'src="/static/orbiter-bg.js?v=6"' in body
 
 
 @pytest.mark.parametrize(
@@ -534,3 +534,42 @@ def test_ctx_mola_alignment_audit_missing_and_approval_guard(client, api_root):
         },
     )
     assert client.get("/api/v1/audits/ctx_mola_alignment").status_code == 503
+
+def test_workbench_includes_projection_toggle_and_warped_audit_option(client):
+    response = client.get("/workbench")
+
+    assert response.status_code == 200
+    assert 'data-projection="warped"' in response.text
+    assert 'value="ctx_warped_alignment"' in response.text
+
+
+def test_ctx_warped_alignment_audit_available_and_guards(client, api_root):
+    assert client.get("/api/v1/audits/ctx_warped_alignment").status_code == 404
+
+    write_audit(
+        api_root,
+        "ctx_warped_alignment",
+        {
+            "audit_kind": "mro_spice_ctx_t01_warped_alignment_audit",
+            "product_id": "T01_000883_2006_XI_20N281W",
+            "spice_dem_zero_shift_peak_achieved": True,
+            "ctx_mola_alignment_verified": False,
+            "scientific_processing_approved": False,
+        },
+    )
+    ok = client.get("/api/v1/audits/ctx_warped_alignment")
+    assert ok.status_code == 200
+    body = ok.json()
+    assert body["audit_id"] == "ctx_warped_alignment"
+    assert body["scientific_processing_approved"] is False
+    assert body["data"]["ctx_mola_alignment_verified"] is False
+
+    write_audit(
+        api_root,
+        "ctx_warped_alignment",
+        {
+            "audit_kind": "mro_spice_ctx_t01_warped_alignment_audit",
+            "scientific_processing_approved": True,
+        },
+    )
+    assert client.get("/api/v1/audits/ctx_warped_alignment").status_code == 503

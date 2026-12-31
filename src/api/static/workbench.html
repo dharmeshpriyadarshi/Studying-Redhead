@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap">
-  <link rel="stylesheet" href="/static/styles.css?v=5">
+  <link rel="stylesheet" href="/static/styles.css?v=6">
 </head>
 <body data-orbiter-page="instrument">
   <canvas id="orbiter-bg" aria-hidden="true"></canvas>
@@ -77,6 +77,17 @@
       </section>
 
       <div id="workbench-content" hidden>
+        <section class="wb-projection-bar" aria-label="Projection geometry comparison">
+          <div class="wb-projection-group">
+            <span class="ctrl-label">Projection</span>
+            <div class="segmented" role="group" aria-label="Switch between unwarped bounding box and SPICE DEM projection">
+              <button type="button" class="seg-btn active" data-projection="unwarped" aria-pressed="true">Unwarped Box</button>
+              <button type="button" class="seg-btn" data-projection="warped" aria-pressed="false" id="btn-proj-warped">SPICE/DEM Projected</button>
+            </div>
+          </div>
+          <span class="wb-projection-summary mono" id="projection-summary">Unwarped bounding box &middot; peak (&minus;7, &minus;6) ~4.27 km</span>
+        </section>
+
         <section class="wb-primary-grid" aria-label="Primary spatial inspection workspace">
           <div class="wb-stage-pane">
             <div class="wb-toolbar">
@@ -326,6 +337,7 @@
                 <span class="ctrl-label">Endpoint</span>
                 <select id="select-audit-id" class="select">
                   <option value="ctx_mola_alignment">ctx_mola_alignment</option>
+                  <option value="ctx_warped_alignment">ctx_warped_alignment</option>
                   <option value="mola_scientific">mola_scientific</option>
                   <option value="ctx_discovery">ctx_discovery</option>
                   <option value="ctx_footprint">ctx_footprint</option>
@@ -359,7 +371,7 @@
     </div>
   </footer>
 
-  <script src="/static/orbiter-bg.js?v=5"></script>
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/orbiter-bg.js?v=6"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>
