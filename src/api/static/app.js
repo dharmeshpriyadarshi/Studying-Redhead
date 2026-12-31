@@ -555,8 +555,8 @@
     const isWarped = state.projection === "warped" && state.warpedData;
     const rows = isWarped
       ? [
-          ["SPICE/DEM cal vs. Lambertian", state.activeSurfaces.brightness_vs_hillshade],
-          ["SPICE/DEM grad vs. Lambertian grad", state.activeSurfaces.edge_vs_slope],
+          ["Cal vs. Lambert", state.activeSurfaces.brightness_vs_hillshade],
+          ["Grad vs. Lambert", state.activeSurfaces.edge_vs_slope],
         ]
       : [
           ["Photo vs. hillshade", state.activeSurfaces.brightness_vs_hillshade],
@@ -564,7 +564,7 @@
         ];
     els["tbody-surface-summary"].innerHTML = rows.map(([name, s]) => {
       const offsetText = s.subpixel_peak
-        ? `${s.integer_shift_radial_km.toFixed(2)} km (${Math.round(s.subpixel_peak.radial_m)} m sub)`
+        ? `${Math.round(s.subpixel_peak.radial_m)} m sub`
         : `~${s.best_shift_approx_km.radial_km.toFixed(2)} km`;
       return `
       <tr>
