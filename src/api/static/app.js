@@ -905,6 +905,14 @@
     els["btn-retry"].addEventListener("click", loadDiagnostic);
     els["btn-empty-reload"].addEventListener("click", loadDiagnostic);
 
+    document.querySelectorAll("[data-projection]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!btn.disabled) {
+          applyProjection(btn.dataset.projection);
+        }
+      });
+    });
+
     document.querySelectorAll("[data-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.mode = btn.dataset.mode;

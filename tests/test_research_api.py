@@ -455,8 +455,8 @@ def test_editorial_html_routes_served(client, route, expected_snippet):
     assert response.headers["content-type"].startswith("text/html")
     body = response.text
     assert expected_snippet in body
-    assert 'href="/static/styles.css?v=6"' in body
-    assert 'src="/static/orbiter-bg.js?v=6"' in body
+    assert 'href="/static/styles.css?v=7"' in body
+    assert 'src="/static/orbiter-bg.js?v=7"' in body
 
 
 @pytest.mark.parametrize(
@@ -541,6 +541,10 @@ def test_workbench_includes_projection_toggle_and_warped_audit_option(client):
     assert response.status_code == 200
     assert 'data-projection="warped"' in response.text
     assert 'value="ctx_warped_alignment"' in response.text
+
+    js_resp = client.get("/static/app.js")
+    assert js_resp.status_code == 200
+    assert "applyProjection(btn.dataset.projection)" in js_resp.text
 
 
 def test_ctx_warped_alignment_audit_available_and_guards(client, api_root):
