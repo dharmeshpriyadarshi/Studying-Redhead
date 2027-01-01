@@ -1,4 +1,4 @@
-"""Native-scale (~8 m/px) cross-orbit MRO CTX stereo alignment audit.
+"""Native-scale (~8 m/px) cross-orbit MRO CTX stereo alignment & pointing adjustment audit.
 
 Projects two independent MRO CTX orbits covering the same Martian ground
 (Phoenix landing-site stereo pair T01_000881 Em=23.14 deg vs T01_000894
@@ -7,12 +7,14 @@ Em=0.09 deg, 13 orbits apart) onto common metric grids using:
      to quantify kilometer-scale stereo terrain parallax collapse.
   2. Native-scale 8.0 m/px (1x1 full-resolution ctxcal.txt pixels) across 5
      spatially distributed patches along the overlap to directly measure
-     cross-orbit CTX-to-CTX residual error beyond the 463 m/px MOLA posting.
+     raw unadjusted SPK/CK cross-orbit residual error beyond 463 m/px MOLA.
+  3. Strictly held-out 2-DOF rigid MRO_CTX camera-frame attitude bundle
+     adjustment (pitch + roll fit on endpoint control patches only, evaluated
+     blindly on interior held-out patches) to test sub-pixel (< 6 m) closure.
 
-Enforces strict scientific restraint: raw unadjusted SPK/CK cross-orbit residuals
-(~20-25 m, ~4 native CTX pixels) remain documented honestly with
-native_scale_cross_orbit_subpixel_closed = False and
-scientific_processing_approved = False.
+Enforces strict scientific restraint: raw unadjusted SPK/CK residuals (~24 m)
+remain documented honestly alongside held-out post-adjustment metrics, with
+ctx_mola_alignment_verified = False and scientific_processing_approved = False.
 """
 
 from dataclasses import dataclass
@@ -35,6 +37,7 @@ DEFAULT_OUTPUT_PATH = edr_mod.CTX_ODE_ROOT / "ctx_stereo_alignment_audit.json"
 DEFAULT_MOLA_TILE = "megr88n090hb.img"
 NATIVE_CTX_SCALE_M = 6.0
 SUBPIXEL_CLOSURE_THRESHOLD_M = NATIVE_CTX_SCALE_M
+ARCSEC_PER_RAD = 180.0 * 3600.0 / math.pi
 
 
 class CTXStereoAlignmentAuditError(RuntimeError):
@@ -115,6 +118,17 @@ DEFAULT_PATCH_SPECS: tuple[StereoPatchSpec, ...] = (
     StereoPatchSpec("mid_north", 67.69, 130.38),
     StereoPatchSpec("north", 67.88, 130.46),
 )
+
+DEFAULT_CONTROL_PATCH_NAMES: tuple[str, ...] = ("south", "north")
+
+
+def _rot_xy(rx_rad: float, ry_rad: float) -> np.ndarray:
+    """Rigid 2-DOF (pitch rx, roll ry) rotation matrix in MRO_CTX camera frame."""
+    cx, sx = math.cos(rx_rad), math.sin(rx_rad)
+    cy, sy = math.cos(ry_rad), math.sin(ry_rad)
+    rx = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]], dtype=np.float64)
+    ry = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]], dtype=np.float64)
+    return ry @ rx
 
 
 def _calibrate_slice(
@@ -257,6 +271,62 @@ def _fft_highpass_shift(
     }
 
 
+def _collect_line_poses(
+    spice_api,
+    opt: multi_mod.CTXOpticalParameters,
+    *,
+    et0: float,
+    line_exposure_ms: float,
+    line_coords: np.ndarray,
+    col_coords: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Evaluate per-line spacecraft positions, attitude matrices, and camera rays."""
+    orig = np.empty((len(line_coords), 3), dtype=np.float64)
+    rots = np.empty((len(line_coords), 3, 3), dtype=np.float64)
+    exp_s = line_exposure_ms * 1e-3
+    for i, li in enumerate(line_coords):
+        et = et0 + (float(li) + 0.5) * exp_s
+        pos, _ = spice_api.spkpos("MRO", et, "IAU_MARS", "NONE", "MARS")
+        orig[i] = pos
+        rots[i] = spice_api.pxform("MRO_CTX", "IAU_MARS", et)
+    rays_c = np.array(
+        [opt.ray_vector_from_detector_sample(float(sc) - 37.0) for sc in col_coords],
+        dtype=np.float64,
+    )
+    return orig, rots, rays_c
+
+
+def _intersect_from_poses(
+    orig: np.ndarray,
+    rots: np.ndarray,
+    rays_c: np.ndarray,
+    radii_km: np.ndarray,
+    mola_radius_fn: Callable[[np.ndarray, np.ndarray], np.ndarray],
+    *,
+    cam_rot: np.ndarray | None = None,
+    bracket_half_km: float = 6.0,
+    bracket_steps: int = 9,
+    bisection_iters: int = 24,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
+    """Intersect precomputed per-line poses and optional camera attitude adjustment."""
+    eff_rays = rays_c if cam_rot is None else (rays_c @ cam_rot.T)
+    ray_u = np.einsum("iab,jb->ija", rots, eff_rays)
+    ray_u /= np.linalg.norm(ray_u, axis=-1, keepdims=True)
+    la_e, lo_e, se = multi_mod._intersect_ellipsoid_vectorized(
+        orig[:, None, :], ray_u, radii_km
+    )
+    la_d, lo_d, max_res_m = multi_mod._intersect_dem_vectorized(
+        orig[:, None, :],
+        ray_u,
+        se,
+        mola_radius_fn,
+        bracket_half_km=bracket_half_km,
+        bracket_steps=bracket_steps,
+        bisection_iters=bisection_iters,
+    )
+    return la_e, lo_e, la_d, lo_d, max_res_m
+
+
 def _raycast_grid(
     spice_api,
     opt: multi_mod.CTXOpticalParameters,
@@ -272,34 +342,68 @@ def _raycast_grid(
     bisection_iters: int = 24,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, float]:
     """Zero-spline per-line SPICE raycast onto both Mars ellipsoid and MOLA DEM."""
-    orig = np.empty((len(line_coords), 3), dtype=np.float64)
-    rots = np.empty((len(line_coords), 3, 3), dtype=np.float64)
-    exp_s = line_exposure_ms * 1e-3
-    for i, li in enumerate(line_coords):
-        et = et0 + (float(li) + 0.5) * exp_s
-        pos, _ = spice_api.spkpos("MRO", et, "IAU_MARS", "NONE", "MARS")
-        orig[i] = pos
-        rots[i] = spice_api.pxform("MRO_CTX", "IAU_MARS", et)
-
-    rays_c = np.array(
-        [opt.ray_vector_from_detector_sample(float(sc) - 37.0) for sc in col_coords],
-        dtype=np.float64,
+    orig, rots, rays_c = _collect_line_poses(
+        spice_api,
+        opt,
+        et0=et0,
+        line_exposure_ms=line_exposure_ms,
+        line_coords=line_coords,
+        col_coords=col_coords,
     )
-    ray_u = np.einsum("iab,jb->ija", rots, rays_c)
-    ray_u /= np.linalg.norm(ray_u, axis=-1, keepdims=True)
-    la_e, lo_e, se = multi_mod._intersect_ellipsoid_vectorized(
-        orig[:, None, :], ray_u, radii_km
-    )
-    la_d, lo_d, max_res_m = multi_mod._intersect_dem_vectorized(
-        orig[:, None, :],
-        ray_u,
-        se,
+    return _intersect_from_poses(
+        orig,
+        rots,
+        rays_c,
+        radii_km,
         mola_radius_fn,
         bracket_half_km=bracket_half_km,
         bracket_steps=bracket_steps,
         bisection_iters=bisection_iters,
     )
-    return la_e, lo_e, la_d, lo_d, max_res_m
+
+
+def _center_pointing_jacobian_2dof(
+    orig: np.ndarray,
+    rots: np.ndarray,
+    rays_c: np.ndarray,
+    radii_km: np.ndarray,
+    mola_radius_fn: Callable[[np.ndarray, np.ndarray], np.ndarray],
+    *,
+    lat_c: float,
+    lon_c: float,
+    m_per_deg_lat: float,
+    m_per_deg_lon: float,
+    eps_rad: float = 1e-5,
+) -> np.ndarray:
+    """Finite-difference 2x2 Jacobian d(North_m, East_m) / d(rx_rad, ry_rad) at patch center."""
+    im = orig.shape[0] // 2
+    jm = rays_c.shape[0] // 2
+    o_c = orig[im : im + 1]
+    r_c = rots[im : im + 1]
+    ray_c = rays_c[jm : jm + 1]
+
+    def _hit_ne(rx: float, ry: float) -> np.ndarray:
+        _, _, la, lo, _ = _intersect_from_poses(
+            o_c,
+            r_c,
+            ray_c,
+            radii_km,
+            mola_radius_fn,
+            cam_rot=_rot_xy(rx, ry),
+            bisection_iters=28,
+        )
+        return np.array(
+            [
+                (float(la[0, 0]) - lat_c) * m_per_deg_lat,
+                (float(lo[0, 0]) - lon_c) * m_per_deg_lon,
+            ],
+            dtype=np.float64,
+        )
+
+    jac = np.empty((2, 2), dtype=np.float64)
+    jac[:, 0] = (_hit_ne(eps_rad, 0.0) - _hit_ne(-eps_rad, 0.0)) / (2.0 * eps_rad)
+    jac[:, 1] = (_hit_ne(0.0, eps_rad) - _hit_ne(0.0, -eps_rad)) / (2.0 * eps_rad)
+    return jac
 
 
 def _verify_and_open_stereo_edr(
@@ -342,6 +446,8 @@ def audit_ctx_stereo_alignment(
     orbit_a: StereoOrbitSpec = PHOENIX_STEREO_ORBIT_A,
     orbit_b: StereoOrbitSpec = PHOENIX_STEREO_ORBIT_B,
     patch_specs: tuple[StereoPatchSpec, ...] = DEFAULT_PATCH_SPECS,
+    control_patch_names: tuple[str, ...] = DEFAULT_CONTROL_PATCH_NAMES,
+    run_pointing_bundle_adjustment: bool = True,
     mola_tile: str = DEFAULT_MOLA_TILE,
     edr_dir: Path = edr_mod.CTX_ODE_ROOT / "edr",
     calib_dir: Path = edr_mod.CTX_ODE_ROOT / "mrox_0005" / "calib",
@@ -359,7 +465,7 @@ def audit_ctx_stereo_alignment(
     edr_loader: Callable[[StereoOrbitSpec], tuple[np.ndarray, Callable[[], None], str]] | None = None,
     verify_kernels: bool = True,
 ) -> dict:
-    """Run full-overlap (48 m/px) and native-scale (8 m/px) cross-orbit CTX stereo audit."""
+    """Run full-overlap (48 m/px), native (8 m/px), and held-out 2-DOF stereo audit."""
     if not patch_specs:
         raise CTXStereoAlignmentAuditError("At least one StereoPatchSpec is required")
 
@@ -490,7 +596,6 @@ def audit_ctx_stereo_alignment(
             line_coords=blk_l_b, col_coords=blk_c_b,
         )
 
-        # Common overlap center & metric grid dimensions derived from projected DEM bounds
         lat_lo = max(float(la_da.min()), float(la_db.min()))
         lat_hi = min(float(la_da.max()), float(la_db.max()))
         lon_lo = max(float(lo_da.min()), float(lo_db.min()))
@@ -543,20 +648,21 @@ def audit_ctx_stereo_alignment(
         # 2. Native-scale (8.0 m/px, 1x1 CTX pixels) across spatially distributed patches
         hw_m = 0.5 * native_patch_px * native_step_m
         patch_results: list[dict] = []
+        patch_cache: list[dict] = []
         for pspec in patch_specs:
             phi_p = math.radians(pspec.lat_deg)
             r_p_km = float(radius_fn(np.array([pspec.lat_deg]), np.array([pspec.lon_deg]))[0])
             ml_p = (math.pi / 180.0) * (r_p_km * 1000.0)
             mo_p = ml_p * math.cos(phi_p)
 
-            def _project_native_patch(
+            def _extract_patch_poses(
                 mm: np.ndarray,
                 flat_m: np.ndarray,
                 orbit: StereoOrbitSpec,
                 et0: float,
                 la_blk: np.ndarray,
                 lo_blk: np.ndarray,
-            ) -> tuple[np.ndarray, np.ndarray]:
+            ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
                 ym = (la_blk - pspec.lat_deg) * ml_p
                 xm = (lo_blk - pspec.lon_deg) * mo_p
                 hit = (np.abs(ym) <= hw_m + 250.0) & (np.abs(xm) <= hw_m + 250.0)
@@ -574,22 +680,40 @@ def audit_ctx_stereo_alignment(
                     c_base + (int(jj.max()) + 1) * coarse_block_size + coarse_block_size,
                 )
                 cal_sub = _calibrate_slice(mm, dec_lut, flat_m, l0=l0, l1=l1, c0=c0, c1=c1)
-                _, _, la_d, lo_d, _ = _raycast_grid(
-                    spice_api, opt, radii_km, radius_fn,
+                orig, rots, rays_c = _collect_line_poses(
+                    spice_api, opt,
                     et0=et0, line_exposure_ms=orbit.line_exposure_ms,
                     line_coords=np.arange(l0, l1, dtype=np.float64),
                     col_coords=np.arange(c0, c1, dtype=np.float64),
                 )
-                return _bin_to_metric_grid(
-                    cal_sub, la_d, lo_d,
-                    lat_c=pspec.lat_deg, lon_c=pspec.lon_deg,
-                    m_per_deg_lat=ml_p, m_per_deg_lon=mo_p,
-                    y_min_m=-hw_m, x_min_m=-hw_m,
-                    step_m=native_step_m, ny=native_patch_px, nx=native_patch_px,
-                )
+                return cal_sub, orig, rots, rays_c
 
-            g1, m1 = _project_native_patch(mm_a, flat_a, orbit_a, et0_a, la_da, lo_da)
-            g2, m2 = _project_native_patch(mm_b, flat_b, orbit_b, et0_b, la_db, lo_db)
+            cal_a, orig_a, rots_a, rays_a = _extract_patch_poses(
+                mm_a, flat_a, orbit_a, et0_a, la_da, lo_da
+            )
+            cal_b, orig_b, rots_b, rays_b = _extract_patch_poses(
+                mm_b, flat_b, orbit_b, et0_b, la_db, lo_db
+            )
+            _, _, la_a0, lo_a0, _ = _intersect_from_poses(
+                orig_a, rots_a, rays_a, radii_km, radius_fn
+            )
+            _, _, la_b0, lo_b0, _ = _intersect_from_poses(
+                orig_b, rots_b, rays_b, radii_km, radius_fn
+            )
+            g1, m1 = _bin_to_metric_grid(
+                cal_a, la_a0, lo_a0,
+                lat_c=pspec.lat_deg, lon_c=pspec.lon_deg,
+                m_per_deg_lat=ml_p, m_per_deg_lon=mo_p,
+                y_min_m=-hw_m, x_min_m=-hw_m,
+                step_m=native_step_m, ny=native_patch_px, nx=native_patch_px,
+            )
+            g2, m2 = _bin_to_metric_grid(
+                cal_b, la_b0, lo_b0,
+                lat_c=pspec.lat_deg, lon_c=pspec.lon_deg,
+                m_per_deg_lat=ml_p, m_per_deg_lon=mo_p,
+                y_min_m=-hw_m, x_min_m=-hw_m,
+                step_m=native_step_m, ny=native_patch_px, nx=native_patch_px,
+            )
             pres = _fft_highpass_shift(
                 g1, m1, g2, m2,
                 step_m=native_step_m,
@@ -602,6 +726,18 @@ def audit_ctx_stereo_alignment(
             pres["center_lon_deg"] = pspec.lon_deg
             pres["mola_center_radius_km"] = round(r_p_km, 4)
             patch_results.append(pres)
+            patch_cache.append({
+                "spec": pspec,
+                "r_p_km": r_p_km,
+                "ml_p": ml_p,
+                "mo_p": mo_p,
+                "cal_a": cal_a,
+                "orig_a": orig_a,
+                "rots_a": rots_a,
+                "rays_a": rays_a,
+                "gb": g2,
+                "mb": m2,
+            })
 
         norths = [p["subpixel_offset_m"]["north_m"] for p in patch_results]
         easts = [p["subpixel_offset_m"]["east_m"] for p in patch_results]
@@ -612,6 +748,112 @@ def audit_ctx_stereo_alignment(
         collapse_pct = (
             round(100.0 * (1.0 - med_rad / ellip_rad), 2) if ellip_rad > 0.0 else 0.0
         )
+
+        # 3. Optional strictly held-out 2-DOF rigid camera-frame pointing bundle adjustment
+        control_set = set(control_patch_names)
+        ctrl_indices = [
+            i for i, ps in enumerate(patch_specs) if ps.name in control_set
+        ]
+        held_out_indices = [
+            i for i, ps in enumerate(patch_specs) if ps.name not in control_set
+        ]
+        bundle_block: dict | None = None
+        bundle_applied = False
+        held_out_closed = False
+
+        if (
+            run_pointing_bundle_adjustment
+            and len(ctrl_indices) >= 2
+            and len(held_out_indices) >= 1
+        ):
+            j_rows = []
+            b_rows = []
+            for idx in ctrl_indices:
+                pc = patch_cache[idx]
+                j_rows.append(
+                    _center_pointing_jacobian_2dof(
+                        pc["orig_a"], pc["rots_a"], pc["rays_a"],
+                        radii_km, radius_fn,
+                        lat_c=pc["spec"].lat_deg, lon_c=pc["spec"].lon_deg,
+                        m_per_deg_lat=pc["ml_p"], m_per_deg_lon=pc["mo_p"],
+                    )
+                )
+                off0 = patch_results[idx]["subpixel_offset_m"]
+                b_rows.append(np.array([-off0["north_m"], -off0["east_m"]], dtype=np.float64))
+
+            sol_xy, _, _, _ = np.linalg.lstsq(
+                np.vstack(j_rows), np.concatenate(b_rows), rcond=None
+            )
+            rx_rad, ry_rad = float(sol_xy[0]), float(sol_xy[1])
+            cam_rot = _rot_xy(rx_rad, ry_rad)
+
+            adj_patches: list[dict] = []
+            for idx, pc in enumerate(patch_cache):
+                _, _, la_adj, lo_adj, _ = _intersect_from_poses(
+                    pc["orig_a"], pc["rots_a"], pc["rays_a"],
+                    radii_km, radius_fn, cam_rot=cam_rot,
+                )
+                ga_adj, ma_adj = _bin_to_metric_grid(
+                    pc["cal_a"], la_adj, lo_adj,
+                    lat_c=pc["spec"].lat_deg, lon_c=pc["spec"].lon_deg,
+                    m_per_deg_lat=pc["ml_p"], m_per_deg_lon=pc["mo_p"],
+                    y_min_m=-hw_m, x_min_m=-hw_m,
+                    step_m=native_step_m, ny=native_patch_px, nx=native_patch_px,
+                )
+                ares = _fft_highpass_shift(
+                    ga_adj, ma_adj, pc["gb"], pc["mb"],
+                    step_m=native_step_m,
+                    max_shift_px=native_max_shift_px,
+                    hp_size=21,
+                    inset_px=max(8, native_max_shift_px),
+                )
+                ares["patch_name"] = pc["spec"].name
+                ares["role"] = "control" if idx in ctrl_indices else "held_out"
+                adj_patches.append(ares)
+
+            ho_list = [p for p in adj_patches if p["role"] == "held_out"]
+            ho_n = [p["subpixel_offset_m"]["north_m"] for p in ho_list]
+            ho_e = [p["subpixel_offset_m"]["east_m"] for p in ho_list]
+            ho_r = [p["subpixel_offset_m"]["radial_m"] for p in ho_list]
+            ho_pk = [p["peak_corr"] for p in ho_list]
+            ho_zr = [p["zero_shift_corr"] for p in ho_list]
+            ho_med = float(np.median(ho_r))
+            ho_max = float(max(ho_r))
+            held_out_closed = bool(ho_max < SUBPIXEL_CLOSURE_THRESHOLD_M)
+            bundle_applied = True
+            bundle_block = {
+                "model": "rigid_2dof_camera_frame_pitch_roll",
+                "adjusted_orbit": orbit_a.product_id,
+                "reference_orbit": orbit_b.product_id,
+                "control_patches": [patch_specs[i].name for i in ctrl_indices],
+                "held_out_patches": [patch_specs[i].name for i in held_out_indices],
+                "solved_attitude_arcsec": {
+                    "rx_pitch_arcsec": round(rx_rad * ARCSEC_PER_RAD, 3),
+                    "ry_roll_arcsec": round(ry_rad * ARCSEC_PER_RAD, 3),
+                },
+                "patches": adj_patches,
+                "held_out_summary": {
+                    "patch_count": len(ho_list),
+                    "mean_north_m": round(float(np.mean(ho_n)), 2),
+                    "std_north_m": round(float(np.std(ho_n)), 2),
+                    "mean_east_m": round(float(np.mean(ho_e)), 2),
+                    "std_east_m": round(float(np.std(ho_e)), 2),
+                    "radial_min_m": round(float(min(ho_r)), 2),
+                    "radial_median_m": round(ho_med, 2),
+                    "radial_max_m": round(ho_max, 2),
+                    "radial_median_native_ctx_px": round(ho_med / NATIVE_CTX_SCALE_M, 2),
+                    "radial_max_native_ctx_px": round(ho_max / NATIVE_CTX_SCALE_M, 2),
+                    "zero_shift_corr_median": round(float(np.median(ho_zr)), 4),
+                    "peak_corr_median": round(float(np.median(ho_pk)), 4),
+                    "unadjusted_to_adjusted_reduction_pct": (
+                        round(100.0 * (1.0 - ho_med / med_rad), 2) if med_rad > 0.0 else 0.0
+                    ),
+                    "total_ellipsoid_to_adjusted_reduction_pct": (
+                        round(100.0 * (1.0 - ho_med / ellip_rad), 2) if ellip_rad > 0.0 else 0.0
+                    ),
+                },
+                "held_out_subpixel_closed": held_out_closed,
+            }
 
         return {
             "audit_kind": "mro_spice_ctx_stereo_alignment_audit",
@@ -651,13 +893,15 @@ def audit_ctx_stereo_alignment(
                 "peak_corr_median": round(float(np.median(peaks)), 4),
                 "ellipsoid_to_dem_parallax_reduction_pct": collapse_pct,
             },
+            "pointing_bundle_adjustment": bundle_block,
             "stereo_parallax_collapse_observed": bool(
                 ellip_rad > 200.0 and med_rad < 100.0 and float(np.median(peaks)) >= 0.40
             ),
             "native_scale_cross_orbit_subpixel_closed": bool(
                 med_rad < SUBPIXEL_CLOSURE_THRESHOLD_M
             ),
-            "bundle_adjustment_applied": False,
+            "bundle_adjustment_applied": bundle_applied,
+            "bundle_adjusted_held_out_subpixel_closed": held_out_closed,
             "ctx_mola_alignment_verified": False,
             "scientific_processing_approved": False,
         }

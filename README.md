@@ -4,7 +4,7 @@
 *(Foundational Data Engineering & Verification Layer for Planetary Anomaly Detection)*
 
 > **Scientific Status Notice:** This repository enforces strict scientific restraint.
-> No planetary dataset in this workspace is currently certified for automated machine-learning inference (`planetary_data_scientifically_certified = false`, `scientific_processing_approved = false`, `ctx_mola_alignment_verified = false`). All ML/VAE training and 3D anomaly inference remain intentionally blocked until sub-pixel cross-orbit bundle adjustment, broader radiometric validation, and external USGS ISIS parity checks pass.
+> No planetary dataset in this workspace is currently certified for automated machine-learning inference (`planetary_data_scientifically_certified = false`, `scientific_processing_approved = false`, `ctx_mola_alignment_verified = false`). All ML/VAE training and 3D anomaly inference remain intentionally blocked until multi-pair absolute geodetic control, broader radiometric validation, and external USGS ISIS parity checks pass.
 
 ---
 
@@ -16,8 +16,8 @@ Rather than jumping directly to black-box deep learning on unverified planetary 
 
 1. **Reconstruct camera-to-ground geometry from first principles** using an 8-kernel NAIF SPICE chain (`MRO_CTX -> J2000 -> IAU_MARS`), zero-spline per-block-line `spkpos + pxform` evaluation (`<= 1.64 nm` closure vs. `spice.sincpt`), and direct vectorized 3D ray intersection against a seam-stitched multi-tile MOLA MEG128 planetary-radius mosaic (`MolaMeg128Mosaic`).
 2. **Apply documented PDS3 radiometric calibration** (`ctxcal.txt`: `ctxdec.txt` SQROOT decompanding, mode-aware dark subtraction excluding hot column 14 and detecting zero-filled dark references, and `(SAMPLE_FIRST_PIXEL - 16)`-aligned / `SPATIAL_SUMMING`-averaged `ctxflat.txt` flat-field division).
-3. **Measure alignment honestly across multiple scales** -- from `463 m/px` MOLA-grid multi-scene correlation to **native `8.0 m/px` (`1x1` pixel) cross-orbit CTX-to-CTX stereo registration** -- exposing every metric, preview raster, and locked approval flag through a **read-only FastAPI service** and an interactive **3-route Alignment Workbench**.
-4. **Prevent data leakage and uncertified inference** via deterministic spatial-block splitting (`src/pipeline/spatial_split.py`), fail-closed API approval guards, and an offline CI test suite (`841` tests, `93.57%` branch-aware coverage).
+3. **Measure alignment honestly across multiple scales** -- from `463 m/px` MOLA-grid multi-scene correlation to **native `8.0 m/px` (`1x1` pixel) cross-orbit CTX-to-CTX stereo registration and strictly held-out 2-DOF rigid attitude bundle adjustment** -- exposing every metric, preview raster, and locked approval flag through a **read-only FastAPI service** and an interactive **3-route Alignment Workbench**.
+4. **Prevent data leakage and uncertified inference** via deterministic spatial-block splitting (`src/pipeline/spatial_split.py`), fail-closed API approval guards, and an offline CI test suite (`841` tests, `93.61%` branch-aware coverage).
 
 ---
 
@@ -27,14 +27,14 @@ The table below reflects the repository's verified state across **6 `MROX_0005` 
 
 | Layer / Check | Status | Confidence & Evidence Boundary |
 | --- | :---: | --- |
-| **Offline pipeline, API & spatial-split CI** | Verified | `841` passing offline tests; `93.57%` branch-aware coverage; GitHub Actions quality workflow (`research-quality.yml`). |
+| **Offline pipeline, API & spatial-split CI** | Verified | `841` passing offline tests; `93.61%` branch-aware coverage; GitHub Actions quality workflow (`research-quality.yml`). |
 | **PDS3 EDR integrity & mode-aware `ctxcal.txt`** | Verified | All 6 staged EDRs pass byte-size, SHA-256, and embedded PDS3 `uint32` `CHECKSUM` checks; `ctxflat.txt` flattens `~25%` vignetting across `sum=1` and `sum=2` modes; zero-filled dark columns on `T01_000880` detected explicitly. |
 | **MROX_0005 catalog parity (`43/43` rows)** | Verified | All 43 `MROX_0005/index/index.tab` rows audited within published rounding (including `SPATIAL_SUMMING=2` line-period scaling). |
 | **Zero-spline SPICE + MOLA DEM raycasting** | Verified (numerical) | Per-block-line `spkpos + pxform` closes to `<= 1.64 nm` against `spice.sincpt`; vectorized DEM bisection closes to `<= 4.7e-7 m`. |
 | **Multi-tile MOLA MEG128 mosaic (`90E` + `44N` seams)** | Verified (3 tiles / 2 seams) | `MolaMeg128Mosaic` stitches canonical `4x4` non-polar tiles with `0.000 m` single-tile parity; authentic `90 deg E` longitude seam (`0.9843` ratio) and `44 deg N` latitude seam (`0.9829` ratio) both close to `0.45 nm` bilinear midpoint linearity. |
 | **Multi-scene sub-MOLA alignment (`463 m/px` grid)** | Observed (4/4 scenes) | All 4 scenes lock to **`(0, 0)`** on local-contrast high-pass and gradient metrics (`39.6-95.3 m` grad sub-px); all 3 high-relief scenes lock to `(0, 0)` on full Lambertian and beat smooth-ellipsoid projection. |
-| **Native-scale cross-orbit CTX stereo (`8.0 m/px`)** | Observed (parallax collapsed; unadjusted residual open) | On Phoenix stereo pair (`T01_000881` `Em=23.14 deg` vs. `T01_000894` `Em=0.09 deg`), MOLA DEM collapses `1,115.65 m` ellipsoid parallax by **`97.82%`** to **`24.36 m` median** (`4.06` CTX px, `+-2.2 m` E dispersion across 5 patches); raw SPK/CK offset remains unadjusted (`native_scale_cross_orbit_subpixel_closed = false`). |
-| **Pixel-level CTX-to-MOLA alignment (`ctx_mola_alignment_verified`)** | Locked (`false`) | Sub-pixel (`< 6 m`) cross-orbit registration requires bundle adjustment beyond raw reconstructed SPK/CK kernels. |
+| **Native-scale cross-orbit CTX stereo (`8.0 m/px`)** | Observed (raw + held-out BA) | On Phoenix stereo pair (`T01_000881` `Em=23.14 deg` vs. `T01_000894` `Em=0.09 deg`), MOLA DEM collapses `1,115.65 m` ellipsoid parallax by `97.82%` to `24.36 m` raw median (`4.06` CTX px); strictly held-out 2-DOF rigid attitude BA (`rx=-12.64"`, `ry=+1.59"` fit on endpoints only) closes all 3 blind interior patches to **`3.30 m` median (`0.55` CTX px)** / **`5.24 m` max (`0.87` CTX px)** (`99.70%` total reduction). |
+| **Absolute CTX-to-MOLA alignment (`ctx_mola_alignment_verified`)** | Locked (`false`) | Relative cross-orbit BA ties Orbit `881` to nadir Orbit `894` on one stereo pair; multi-pair absolute geodetic control remains open. |
 | **External USGS ISIS parity (`isis_execution_verified`)** | Locked (`false`) | Independent `campt` / `ctxcal` / `cam2map` cross-check not yet executed. |
 | **Scientific processing & ML approval (`scientific_processing_approved`)** | Locked (`false`) | Read-only API enforces `503` if any audit claims `true`; VAE training and anomaly inference remain disabled. |
 
@@ -51,18 +51,19 @@ The table below reflects the repository's verified state across **6 `MROX_0005` 
 | **`T01_000867_2005`** *(Elysium plains, `0.60 deg` Em)* | `megr44n090hb` (`0.12 km`, flat) | `5120x4096`, `sum=1`, `sfp=0` | `0.42 nm` | `-0.1806` *(albedo-dominated)* | **`+0.2116` `(0,0)`** (`170.2 m`) | **`+0.2088` `(0,0)`** (`40.2 m`) |
 | **`T01_000880`** *(N. Cerberus, `763 km`, `0.09 deg` Em)* | `megr44n090hb` (`5.62 km`) | `63488x1280`, `sum=2`, `sfp=1248` | `1.64 nm` | **`+0.4614` `(0,0)`** (`111.3 m`) | **`+0.5579` `(0,0)`** (`98.3 m`) | **`+0.6181` `(0,0)`** (`95.3 m`) |
 
-### B. Native-Scale Cross-Orbit CTX Stereo Alignment (`mro_spice_ctx_stereo_alignment_audit.py`)
+### B. Native-Scale Cross-Orbit CTX Stereo Alignment & Held-Out 2-DOF BA (`mro_spice_ctx_stereo_alignment_audit.py`)
 
 Projecting **Orbit `881` (`T01_000881`, `Em = 23.14 deg`)** and **Orbit `894` (`T01_000894`, `Em = 0.09 deg`)** over their `2,213.8 km^2` Phoenix landing-site overlap (`IoU = 0.8413`, `megr88n090hb.img`) directly breaks the `463 m/px` MOLA posting limit:
 
-| Scale & Projection | Valid Cells | Zero-Shift `r` | Peak `r` | Offset `(dN, dE)` | Radial Residual |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `48.0 m/px` (`8x8` blocks) -- **SPICE/Ellipsoid (no DEM)** | `744,402` | `+0.0080` | `+0.5656` | `(-70.12 m, -1,113.45 m)` | **`1,115.65 m`** (`185.94` CTX px) |
-| `48.0 m/px` (`8x8` blocks) -- **SPICE/MOLA DEM (`megr88n090hb`)** | `740,302` | **`+0.7609`** | **`+0.7609`** | `(-3.58 m, -6.06 m)` | **`7.04 m`** (`1.17` CTX px) |
-| **`8.0 m/px` (`1x1` native CTX, 5 patches) -- SPICE/MOLA DEM** | `100%` fill | `+0.01-0.06` | **`+0.5481`** (med) | **`(-4.76 +- 3.26 m, -23.56 +- 2.22 m)`** | **`24.36 m`** (`4.06` CTX px) |
+| Stage / Projection | Posting & Scope | Zero-Shift `r` | Peak `r` | Offset `(dN, dE)` | Radial Residual |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **1. SPICE/Ellipsoid (no DEM)** | `48.0 m/px`, full overlap (`744,402` cells) | `+0.0080` | `+0.5656` | `(-70.12 m, -1,113.45 m)` | **`1,115.65 m`** (`185.94` CTX px) |
+| **2. SPICE/MOLA DEM (`megr88n090hb`)** | `48.0 m/px`, full overlap (`740,302` cells) | `+0.7609` | `+0.7609` | `(-3.58 m, -6.06 m)` | **`7.04 m`** (`1.17` CTX px) |
+| **3. Raw SPICE/MOLA DEM (unadjusted)** | `8.0 m/px`, `1x1` native, 5 patches | `+0.01-0.09` | `+0.5481` (med) | `(-4.76 +- 3.26 m, -23.56 +- 2.22 m)` | **`24.36 m`** (`4.06` CTX px) |
+| **4. Post-2-DOF Rigid Attitude BA (held-out)** | `8.0 m/px`, `1x1` native, 3 blind interior patches | **`+0.4851`** (med) | **`+0.4851`** (med) | **`(-0.83 +- 2.03 m, -2.31 +- 1.87 m)`** | **`3.30 m` med / `5.24 m` max** (`0.55` / `0.87` CTX px) |
 
 1. **Blind stereo elevation check matched MOLA within `11 m`:** Ellipsoid-only parallax sweep predicted `R ~ 3,376.49 km` before `megr88n090hb.img` was staged; authentic MOLA measured `3,376.5012 km`.
-2. **Scale-invariant pointing limit isolated:** Across `48 / 24 / 12 / 8 m/px` (`1x1` native pixels) on the Center patch, the residual stayed within `23.9-25.3 m` (`22.2 m` under `ABCORR="LT+S"`), isolating `~24 m` (`~4.1` CTX px) of raw unadjusted SPK/CK cross-orbit pointing error.
+2. **Held-out sub-pixel closure verified:** Fitting a 2-DOF rigid `MRO_CTX` attitude offset (`rx = -12.64"`, `ry = +1.59"`) strictly on the `south` and `north` endpoints closed all 3 blind interior patches (`mid_south`, `center`, `mid_north`) below `1` native CTX pixel (`1.58-5.24 m`, `86.45%` reduction from raw SPICE/DEM and `99.70%` total reduction from ellipsoid).
 3. **Seamless `90 deg E` & `44 deg N` MOLA seams verified:** Both authentic NASA tile seams (`megr44n000hb <-> megr44n090hb` and `megr88n090hb <-> megr44n090hb`) match interior elevation steps (`0.9843` and `0.9829` mean ratios, `0.45 nm` bilinear midpoint linearity).
 
 Full numerical tables, kernel manifests, and caveats are documented across the **41 reports** in [`docs/research/`](docs/research/), including [`mro_spice_ctx_stereo_alignment_audit.md`](docs/research/mro_spice_ctx_stereo_alignment_audit.md), [`mola_meg128_mosaic_seam_audit.md`](docs/research/mola_meg128_mosaic_seam_audit.md), [`mro_spice_ctx_multiscene_alignment_audit.md`](docs/research/mro_spice_ctx_multiscene_alignment_audit.md), [`mro_spice_ctx_warped_alignment_audit.md`](docs/research/mro_spice_ctx_warped_alignment_audit.md), and [`scientific_limitations.md`](docs/research/scientific_limitations.md).
@@ -105,7 +106,7 @@ Studying Redhead/
 |   |   |-- app.py                 # Read-only FastAPI metadata & static server
 |   |   +-- static/                # 3-route Workbench UI (HTML/CSS/JS, no build step)
 |   |-- pipeline/                  # SPICE geometry, MOLA mosaic/DEM, CTX radiometry,
-|   |                              # multi-scene & stereo alignment, spatial splits, quality gates
+|   |                              # multi-scene & stereo BA alignment, spatial splits, quality gates
 |   |-- utils/                     # Shared utilities
 |   |-- exception.py               # Structured custom exception handling
 |   +-- logger.py                  # Persistent execution logging
@@ -187,7 +188,7 @@ The pipeline's core data-engineering safeguards -- reproducible dependency locki
 - **Phase 1.5 -- Global Tile Seams, Native-Scale Registration & External Parity *(In Progress)*:**
   - [x] Multi-tile MOLA MEG128 mosaic (`MolaMeg128Mosaic`) with verified `90 deg E` longitude and `44 deg N` latitude seam continuity (`0.45 nm` bilinear midpoint linearity)
   - [x] Native-scale (`8.0 m/px`) cross-orbit CTX-to-CTX stereo alignment audit on Phoenix landing-site pair (`97.82%` ellipsoid parallax collapse; `24.36 m` unadjusted SPK/CK residual isolated)
-  - [ ] Cross-orbit pointing/ephemeris bundle adjustment to close residual stereo error below `1` native CTX pixel (`< 6 m`)
+  - [x] Held-out 2-DOF rigid camera-frame pointing bundle adjustment closing all 3 blind interior patches below `1` native CTX pixel (`3.30 m` / `0.55` CTX px median, `99.70%` total reduction)
   - [ ] Independent USGS ISIS (`campt` / `ctxcal` / `cam2map`) reference parity audit
 - **Phase 2 -- Unsupervised Planetary Anomaly Detection & 3D Visualization *(Gated)*:**
   - [ ] Certified co-registered multi-modal tile generation

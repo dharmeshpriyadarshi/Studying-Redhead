@@ -216,12 +216,18 @@ def test_end_to_end_stereo_parallax_collapse_and_pointing_bias_offline():
 
     # Re-project with a +24 m east pointing bias on Orbit A (mimicking raw SPK/CK residual)
     spice_obs = _SyntheticStereoSpiceAPI(roll_a_deg=22.0, east_pointing_bias_m=24.0)
-    patches = (mod.StereoPatchSpec("center", 67.50, 130.30),)
+    patches = (
+        mod.StereoPatchSpec("south", 67.492, 130.30),
+        mod.StereoPatchSpec("center", 67.500, 130.30),
+        mod.StereoPatchSpec("north", 67.508, 130.30),
+    )
 
     res = mod.audit_ctx_stereo_alignment(
         orbit_a=sp_a,
         orbit_b=sp_b,
         patch_specs=patches,
+        control_patch_names=("south", "north"),
+        run_pointing_bundle_adjustment=True,
         coarse_block_size=4,
         coarse_step_m=20.0,
         coarse_max_shift_px=30,
@@ -238,16 +244,27 @@ def test_end_to_end_stereo_parallax_collapse_and_pointing_bias_offline():
     ellip_rad = res["coarse_full_overlap_48m"]["spice_ellipsoid"]["subpixel_offset_m"]["radial_m"]
     dem_rad = res["coarse_full_overlap_48m"]["spice_mola_dem"]["subpixel_offset_m"]["radial_m"]
     nat = res["native_scale_summary"]
+    ba = res["pointing_bundle_adjustment"]
 
     assert 380.0 <= ellip_rad <= 580.0
     assert dem_rad < 45.0
-    assert nat["patch_count"] == 1
+    assert nat["patch_count"] == 3
     assert 15.0 <= nat["radial_median_m"] <= 35.0
     assert nat["peak_corr_median"] > 0.75
     assert nat["ellipsoid_to_dem_parallax_reduction_pct"] > 90.0
     assert res["stereo_parallax_collapse_observed"] is True
     assert res["native_scale_cross_orbit_subpixel_closed"] is False
-    assert res["bundle_adjustment_applied"] is False
+
+    # Strictly held-out 2-DOF rigid attitude bundle adjustment closes center patch < 1 CTX px (< 6 m)
+    assert res["bundle_adjustment_applied"] is True
+    assert res["bundle_adjusted_held_out_subpixel_closed"] is True
+    assert ba is not None
+    assert ba["control_patches"] == ["south", "north"]
+    assert ba["held_out_patches"] == ["center"]
+    assert ba["held_out_summary"]["radial_max_m"] < 6.0
+    assert ba["held_out_summary"]["unadjusted_to_adjusted_reduction_pct"] > 75.0
+    assert ba["held_out_subpixel_closed"] is True
+
     assert res["ctx_mola_alignment_verified"] is False
     assert res["scientific_processing_approved"] is False
     assert spice_obs.loaded == []

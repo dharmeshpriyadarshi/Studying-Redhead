@@ -1,4 +1,4 @@
-# Native-Scale Cross-Orbit MRO CTX Stereo Alignment Audit
+# Native-Scale Cross-Orbit MRO CTX Stereo Alignment & Pointing Adjustment Audit
 
 **Module:** `src/pipeline/mro_spice_ctx_stereo_alignment_audit.py`
 **Regression Suite:** `tests/test_mro_spice_ctx_stereo_alignment_audit.py` (100% offline synthetic)
@@ -15,6 +15,7 @@ Break the `463 m/px` MOLA MEG128 ground-posting ceiling by projecting **two inde
 Because Orbit `881` views the surface at `23.14 deg` off-nadir while Orbit `894` views nadir (`0.09 deg`) under matched solar lighting (`Inc = 54.95 deg` vs. `53.32 deg`, `SolAz = 155.02 deg` vs. `154.27 deg`), this pair directly tests:
 1. Whether 3D MOLA DEM ray intersection collapses kilometer-scale cross-orbit stereo terrain parallax.
 2. What residual cross-orbit CTX-to-CTX error remains at native `~8 m/px` (`1x1` full-resolution pixels) when using unadjusted NAIF reconstructed SPK/CK kernels.
+3. Whether a strictly held-out **2-DOF rigid `MRO_CTX` camera-frame attitude correction** (pitch + roll fit on strip endpoints only) closes blind interior check patches below `1` native CTX pixel (`< 6.0 m`).
 
 ---
 
@@ -24,17 +25,18 @@ Before staging `megr88n090hb.img`, sweeping uniform radial offsets `dr` relative
 
 ---
 
-## 3. Authentic Local Results (`ctx_stereo_alignment_audit.json`, `4,912 B`)
+## 3. Authentic Local Results (`ctx_stereo_alignment_audit.json`, `8,471 B`)
 
-| Scale & Projection | Valid Cells | Zero-Shift `r` | Peak `r` | Offset `(dN, dE)` | Radial Residual |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `48.0 m/px` (`8x8` blocks) -- **SPICE/Ellipsoid (no DEM)** | `744,402` | `+0.0080` | `+0.5656` | `(-70.12 m, -1,113.45 m)` | **`1,115.65 m`** (`185.94` CTX px) |
-| `48.0 m/px` (`8x8` blocks) -- **SPICE/MOLA DEM (`megr88n090hb`)** | `740,302` | **`+0.7609`** | **`+0.7609`** | `(-3.58 m, -6.06 m)` | **`7.04 m`** (`1.17` CTX px) |
-| **`8.0 m/px` (`1x1` native CTX, 5 patches) -- SPICE/MOLA DEM** | `100%` fill | `+0.01-0.06` | **`+0.5481`** (med) | **`(-4.76 +- 3.26 m, -23.56 +- 2.22 m)`** | **`24.36 m`** (`4.06` CTX px) |
+| Stage / Projection | Posting & Scope | Zero-Shift `r` | Peak `r` | Offset `(dN, dE)` | Radial Residual |
+| --- | --- | ---: | ---: | ---: | ---: |
+| **1. SPICE/Ellipsoid (no DEM)** | `48.0 m/px`, full overlap (`744,402` cells) | `+0.0080` | `+0.5656` | `(-70.12 m, -1,113.45 m)` | **`1,115.65 m`** (`185.94` CTX px) |
+| **2. SPICE/MOLA DEM (`megr88n090hb`)** | `48.0 m/px`, full overlap (`740,302` cells) | `+0.7609` | `+0.7609` | `(-3.58 m, -6.06 m)` | **`7.04 m`** (`1.17` CTX px) |
+| **3. Raw SPICE/MOLA DEM (unadjusted)** | `8.0 m/px`, `1x1` native, 5 patches | `+0.01-0.09` | `+0.5481` (med) | `(-4.76 +- 3.26 m, -23.56 +- 2.22 m)` | **`24.36 m`** (`4.06` CTX px) |
+| **4. Post-2-DOF Rigid Attitude BA (held-out)** | `8.0 m/px`, `1x1` native, 3 blind interior patches | **`+0.4851`** (med) | **`+0.4851`** (med) | **`(-0.83 +- 2.03 m, -2.31 +- 1.87 m)`** | **`3.30 m` med / `5.24 m` max** (`0.55` / `0.87` CTX px) |
 
 ### Scale-Invariance & Aberration Verification (Center Patch, `1x1` Native Pixels)
 
-Across a `6x` change in grid posting on the identical `4.1 x 4.1 km` Center patch, the measured residual remained invariant within `1.4 m`:
+Across a `6x` change in grid posting on the identical `4.1 x 4.1 km` Center patch, the unadjusted residual remained invariant within `1.4 m`:
 - `48.0 m/px` (`NONE`): `25.3 m` (`peak_r = +0.6494`)
 - `24.0 m/px` (`NONE`): `24.7 m` (`peak_r = +0.7401`)
 - `12.0 m/px` (`NONE`): `23.9 m` (`peak_r = +0.5421`)
@@ -43,13 +45,25 @@ Across a `6x` change in grid posting on the identical `4.1 x 4.1 km` Center patc
 
 ---
 
-## 4. Scientific Interpretation & Locked Restraint Flags
+## 4. Held-Out 2-DOF Rigid Pointing Bundle Adjustment
 
-1. **97.82% stereo parallax collapse confirmed:** Incorporating MOLA MEG128 ray intersection (`4.6e-7 m` bisection closure) collapses the `1,115.65 m` ellipsoid stereo parallax to a tightly uniform `24.36 m` median residual (`21.48-27.92 m`, `+-2.2 m` East dispersion across `45+ km` of overlap).
-2. **Unadjusted SPK/CK pointing limit isolated:** The remaining `~24 m` (`~4.1` native CTX px) cross-orbit offset is consistent with unadjusted MRO reconstructed SPK/CK cross-orbit pointing/ephemeris uncertainty (~16 arcsec roll or ~24 m cross-track offset between Orbits `881` and `894`).
-3. **Explicit restraint enforced:** Because sub-pixel (`< 6 m`) cross-orbit registration is not achieved without cross-orbit bundle adjustment, the audit explicitly locks:
+Fitting a rigid 2-DOF camera-frame attitude correction (`rx` pitch + `ry` roll) on Orbit `881` (holding nadir Orbit `894` fixed) using **only the 2 endpoint control patches** (`south` at `67.12 deg N`, `north` at `67.88 deg N`) yielded:
+
+- **Solved attitude offset:** `rx_pitch = -12.64 arcsec`, `ry_roll = +1.59 arcsec` (consistent with expected raw MRO reconstructed CK pointing uncertainty).
+- **Blind held-out interior closure (`mid_south`, `center`, `mid_north`):**
+  - `min / median / max` radial residual: **`1.58 m` / `3.30 m` (`0.55` CTX px) / `5.24 m` (`0.87` CTX px)** -- all 3 held-out patches closed strictly below `1` native CTX pixel (`< 6.0 m`).
+  - Relative error reduction: **`86.45%`** from raw unadjusted SPICE/DEM (`24.36 m -> 3.30 m`) and **`99.70%`** total reduction from smooth ellipsoid (`1,115.65 m -> 3.30 m`).
+- **Model selection note:** Adding a 3rd boresight-twist (`rz`) degree of freedom from two collinear along-track control points proved weakly conditioned (`+208.4 arcsec`) and degraded worst-case held-out error (`5.27 m -> 5.53 m`); 2-DOF pitch+roll is physically well-conditioned and preferred.
+
+---
+
+## 5. Scientific Interpretation & Locked Restraint Flags
+
+1. **Both terrain parallax and cross-orbit pointing error are now quantitatively separated:** MOLA DEM raycasting removes `97.82%` of ellipsoid stereo parallax (`1,115.65 m -> 24.36 m`), and a single 2-DOF rigid attitude offset removes `86.45%` of the remaining cross-orbit pointing bias (`24.36 m -> 3.30 m` blind held-out median).
+2. **Explicit restraint enforced:** Because this bundle adjustment is relative (Orbit `881` tied to nadir Orbit `894` on one stereo pair) and external USGS ISIS parity plus absolute geodetic control remain open, the audit preserves:
    - `stereo_parallax_collapse_observed = true`
-   - `native_scale_cross_orbit_subpixel_closed = false`
-   - `bundle_adjustment_applied = false`
+   - `native_scale_cross_orbit_subpixel_closed = false` *(raw unadjusted SPK/CK)*
+   - `bundle_adjustment_applied = true`
+   - `bundle_adjusted_held_out_subpixel_closed = true` *(relative 2-DOF held-out `< 6 m`)*
    - `ctx_mola_alignment_verified = false`
    - `scientific_processing_approved = false`
