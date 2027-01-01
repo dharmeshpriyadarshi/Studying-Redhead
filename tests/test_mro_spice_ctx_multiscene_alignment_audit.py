@@ -722,3 +722,38 @@ def test_kernels_unknown_tile_closure_guard_and_writer(tmp_path, monkeypatch):
     assert mod.write_multiscene_alignment_audit(output_path=out_file) == out_file
     assert json.loads(out_file.read_text(encoding="utf-8")) == stub
     mod.main()
+
+def test_multiscene_uses_mosaic_from_directory_when_no_radius_fn_injected(monkeypatch, tmp_path):
+    """Ensure disk-backed canonical tile path opens and closes MolaMeg128Mosaic cleanly."""
+    from src.pipeline import mola_meg128_mosaic as mosaic_mod
+
+    spice = _FakeSpiceAPI()
+    dec_lut, flat_5056 = _build_synthetic_calib()
+    specs = _make_four_synthetic_specs()[:1]
+    closed = {"flag": False}
+
+    class _StubMosaic:
+        def radius_km(self, lat_deg, lon_deg):
+            return _synthetic_dem_high_relief(lat_deg, lon_deg)
+
+        def close(self):
+            closed["flag"] = True
+
+    monkeypatch.setattr(
+        mosaic_mod.MolaMeg128Mosaic,
+        "from_directory",
+        classmethod(lambda cls, mola_root, tile_filenames=None: _StubMosaic()),
+    )
+
+    res = mod.audit_ctx_multiscene_alignment(
+        scene_specs=specs,
+        mola_root=tmp_path,
+        spice_api=spice,
+        calib_loader=lambda: (dec_lut, flat_5056),
+        edr_loader=lambda sp: _synthesize_ctx_edr(
+            sp, spice, _synthetic_dem_high_relief, dec_lut, flat_5056
+        ),
+        verify_kernels=False,
+    )
+    assert res["scenes_evaluated"] == 1
+    assert closed["flag"] is True

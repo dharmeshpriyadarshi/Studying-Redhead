@@ -23,6 +23,7 @@ import numpy as np
 
 from src.pipeline import ctx_edr_radiometric_audit as edr_mod
 from src.pipeline import mro_spice_ctx_ellipsoid_intercept as ellip_mod
+from src.pipeline import mola_meg128_mosaic as mosaic_mod
 from src.pipeline import mro_spice_ctx_mola_dem_intercept as dem_mod
 from src.pipeline import mro_ctx_mola_alignment_diagnostic as diag_mod
 from src.pipeline import mro_spice_ctx_warped_alignment_audit as warped_mod
@@ -1271,6 +1272,7 @@ def audit_ctx_multiscene_alignment(
     radius_lookup_by_tile: dict[str, Callable[[np.ndarray, np.ndarray], np.ndarray]] = {}
     loaded_kernels: list[str] = []
     try:
+        disk_tiles_needed: list[str] = []
         for spec in scene_specs:
             if spec.mola_tile not in tile_registry:
                 raise CTXMultiSceneAlignmentAuditError(
@@ -1281,12 +1283,27 @@ def audit_ctx_multiscene_alignment(
                     radius_lookup_by_tile[spec.mola_tile] = mola_radius_fns[spec.mola_tile]
                 elif mola_radius_fn is not None:
                     radius_lookup_by_tile[spec.mola_tile] = mola_radius_fn
-                else:
+                elif spec.mola_tile not in disk_tiles_needed:
+                    disk_tiles_needed.append(spec.mola_tile)
+
+        if disk_tiles_needed:
+            all_canonical = all(
+                t in mosaic_mod.CANONICAL_MEG128_TILES for t in disk_tiles_needed
+            )
+            if all_canonical and mola_tiles is None:
+                mosaic = mosaic_mod.MolaMeg128Mosaic.from_directory(
+                    mola_root, tile_filenames=disk_tiles_needed
+                )
+                tile_closers.append(mosaic.close)
+                for tname in disk_tiles_needed:
+                    radius_lookup_by_tile[tname] = mosaic.radius_km
+            else:
+                for tname in disk_tiles_needed:
                     fn, closer = _make_meg128_radius_fn(
-                        mola_root / spec.mola_tile,
-                        tile_spec=tile_registry[spec.mola_tile],
+                        mola_root / tname,
+                        tile_spec=tile_registry[tname],
                     )
-                    radius_lookup_by_tile[spec.mola_tile] = fn
+                    radius_lookup_by_tile[tname] = fn
                     tile_closers.append(closer)
 
         if verify_kernels:

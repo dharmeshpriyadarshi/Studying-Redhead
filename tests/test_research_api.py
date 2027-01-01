@@ -614,3 +614,35 @@ def test_workbench_html_includes_multiscene_selector(client):
     assert resp.status_code == 200
     assert 'id="select-scene"' in resp.text
     assert 'value="ctx_multiscene_alignment"' in resp.text
+
+def test_mola_mosaic_seam_audit_endpoint_and_guards(tmp_path):
+    from fastapi.testclient import TestClient
+    from src.api.app import create_app
+
+    local_client = TestClient(create_app(project_root=tmp_path))
+    assert local_client.get("/api/v1/audits/mola_mosaic_seam").status_code == 404
+
+    audit_path = tmp_path / "artifacts" / "mola_meg128" / "mola_mosaic_seam_audit.json"
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "audit_kind": "mola_meg128_mosaic_seam_audit",
+        "tile_count": 2,
+        "adjacent_seams_audited": 1,
+        "all_audited_seams_consistent": True,
+        "scientific_processing_approved": False,
+    }
+    audit_path.write_text(json.dumps(payload), encoding="utf-8")
+    resp = local_client.get("/api/v1/audits/mola_mosaic_seam")
+    assert resp.status_code == 200
+    assert resp.json()["scientific_processing_approved"] is False
+    assert resp.json()["data"]["tile_count"] == 2
+
+    # Fail closed if approval flag is tampered to True
+    payload["scientific_processing_approved"] = True
+    audit_path.write_text(json.dumps(payload), encoding="utf-8")
+    assert local_client.get("/api/v1/audits/mola_mosaic_seam").status_code == 503
+
+    # Workbench HTML lists the mola_mosaic_seam audit option
+    wb = local_client.get("/workbench")
+    assert wb.status_code == 200
+    assert 'value="mola_mosaic_seam"' in wb.text

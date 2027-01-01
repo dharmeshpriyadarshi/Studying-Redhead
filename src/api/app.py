@@ -52,6 +52,8 @@ AUDIT_FILES = {
     ),
     "ctx_multiscene_alignment": Path(
         "artifacts/ctx_ode/ctx_multiscene_alignment_audit.json"
+    ),    "mola_mosaic_seam": Path(
+        "artifacts/mola_meg128/mola_mosaic_seam_audit.json"
     ),
 }
 
