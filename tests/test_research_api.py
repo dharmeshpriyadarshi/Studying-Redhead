@@ -577,3 +577,34 @@ def test_ctx_warped_alignment_audit_available_and_guards(client, api_root):
         },
     )
     assert client.get("/api/v1/audits/ctx_warped_alignment").status_code == 503
+
+def test_ctx_multiscene_alignment_audit_available_and_guards(client, api_root):
+    assert client.get("/api/v1/audits/ctx_multiscene_alignment").status_code == 404
+
+    write_audit(
+        api_root,
+        "ctx_multiscene_alignment",
+        {
+            "audit_kind": "mro_spice_ctx_multiscene_alignment_audit",
+            "scenes_evaluated": 2,
+            "multiscene_zero_shift_reproduced": True,
+            "ctx_mola_alignment_verified": False,
+            "scientific_processing_approved": False,
+        },
+    )
+    ok = client.get("/api/v1/audits/ctx_multiscene_alignment")
+    assert ok.status_code == 200
+    body = ok.json()
+    assert body["audit_id"] == "ctx_multiscene_alignment"
+    assert body["scientific_processing_approved"] is False
+    assert body["data"]["scenes_evaluated"] == 2
+
+    write_audit(
+        api_root,
+        "ctx_multiscene_alignment",
+        {
+            "audit_kind": "mro_spice_ctx_multiscene_alignment_audit",
+            "scientific_processing_approved": True,
+        },
+    )
+    assert client.get("/api/v1/audits/ctx_multiscene_alignment").status_code == 503
