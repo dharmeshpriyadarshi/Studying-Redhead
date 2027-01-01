@@ -77,12 +77,18 @@
       </section>
 
       <div id="workbench-content" hidden>
-        <section class="wb-projection-bar" aria-label="Projection geometry comparison">
-          <div class="wb-projection-group">
-            <span class="ctrl-label">Projection</span>
-            <div class="segmented" role="group" aria-label="Switch between unwarped bounding box and SPICE DEM projection">
-              <button type="button" class="seg-btn active" data-projection="unwarped" aria-pressed="true">Unwarped Box</button>
-              <button type="button" class="seg-btn" data-projection="warped" aria-pressed="false" id="btn-proj-warped">SPICE/DEM Projected</button>
+        <section class="wb-projection-bar" aria-label="Scene and projection geometry comparison">
+          <div class="wb-projection-controls">
+            <div class="wb-projection-group" id="scene-picker-group" hidden>
+              <label for="select-scene" class="ctrl-label">Scene</label>
+              <select id="select-scene" class="select wb-scene-select" aria-label="Select audited MRO CTX observation"></select>
+            </div>
+            <div class="wb-projection-group">
+              <span class="ctrl-label">Projection</span>
+              <div class="segmented" role="group" aria-label="Switch between unwarped bounding box and SPICE DEM projection">
+                <button type="button" class="seg-btn active" data-projection="unwarped" aria-pressed="true" id="btn-proj-unwarped">Unwarped Box</button>
+                <button type="button" class="seg-btn" data-projection="warped" aria-pressed="false" id="btn-proj-warped">SPICE/DEM Projected</button>
+              </div>
             </div>
           </div>
           <span class="wb-projection-summary mono" id="projection-summary">Unwarped bounding box &middot; peak (&minus;7, &minus;6) ~4.27 km</span>

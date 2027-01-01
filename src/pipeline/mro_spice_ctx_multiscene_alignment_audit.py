@@ -12,6 +12,7 @@ accuracy, USGS ISIS parity, or scientific processing approval.
 """
 
 from dataclasses import dataclass
+import base64
 import hashlib
 import json
 import math
@@ -23,6 +24,7 @@ import numpy as np
 from src.pipeline import ctx_edr_radiometric_audit as edr_mod
 from src.pipeline import mro_spice_ctx_ellipsoid_intercept as ellip_mod
 from src.pipeline import mro_spice_ctx_mola_dem_intercept as dem_mod
+from src.pipeline import mro_ctx_mola_alignment_diagnostic as diag_mod
 from src.pipeline import mro_spice_ctx_warped_alignment_audit as warped_mod
 
 
@@ -33,6 +35,7 @@ MAX_SHIFT_PX = 8
 MAX_SINCPT_CLOSURE_ERROR_M = 1e-3
 MAX_RADIAL_RESIDUAL_M = 1e-3
 LOW_RELIEF_THRESHOLD_KM = 0.25
+PREVIEW_MAX_DIM = 220
 
 MOLA_TILE_LINES = 5632
 MOLA_TILE_SAMPLES = 11520
@@ -748,6 +751,75 @@ def _compute_lambertian_patch(
     return r_c, lambert, slopes_deg
 
 
+def _downsample_grid_nearest(
+    arr: np.ndarray,
+    target_rows: int,
+    target_cols: int,
+) -> np.ndarray:
+    """Deterministic nearest-index downsampling preserving exact array dtype."""
+    src_rows, src_cols = arr.shape
+    if src_rows == target_rows and src_cols == target_cols:
+        return arr
+    r_idx = np.linspace(0, src_rows - 1, target_rows).round().astype(np.int64)
+    c_idx = np.linspace(0, src_cols - 1, target_cols).round().astype(np.int64)
+    return arr[np.ix_(r_idx, c_idx)]
+
+
+def _build_workbench_preview(
+    *,
+    ctx_dem_cal: np.ndarray,
+    m_dem: np.ndarray,
+    cal_dem_grad: np.ndarray,
+    m_dem_g: np.ndarray,
+    lambert: np.ndarray,
+    lam_grad: np.ndarray,
+    patch_km: np.ndarray,
+    max_dim: int = PREVIEW_MAX_DIM,
+) -> dict:
+    """Encode compact uint8 base64 preview layers for /workbench (within 1 MB cap)."""
+    orig_rows, orig_cols = lambert.shape
+    longest = max(orig_rows, orig_cols)
+    if longest > max_dim:
+        scale = max_dim / float(longest)
+        p_rows = max(16, int(round(orig_rows * scale)))
+        p_cols = max(16, int(round(orig_cols * scale)))
+    else:
+        p_rows, p_cols = orig_rows, orig_cols
+
+    c_cal = _downsample_grid_nearest(ctx_dem_cal, p_rows, p_cols)
+    c_msk = _downsample_grid_nearest(m_dem, p_rows, p_cols)
+    c_grd = _downsample_grid_nearest(cal_dem_grad, p_rows, p_cols)
+    c_gmsk = _downsample_grid_nearest(m_dem_g, p_rows, p_cols)
+    m_lam = _downsample_grid_nearest(lambert, p_rows, p_cols)
+    m_elv = _downsample_grid_nearest(patch_km, p_rows, p_cols)
+    m_grd = _downsample_grid_nearest(lam_grad, p_rows, p_cols)
+
+    return {
+        "rows": p_rows,
+        "cols": p_cols,
+        "orig_rows": orig_rows,
+        "orig_cols": orig_cols,
+        "stride_y": round(orig_rows / float(p_rows), 6),
+        "stride_x": round(orig_cols / float(p_cols), 6),
+        "mola_scale_km_per_px": diag_mod.MOLA_SCALE_KM_PER_PX,
+        "layers_u8_b64": {
+            "ctx_warped_cal": warped_mod._to_masked_u8_b64(c_cal, c_msk),
+            "ctx_warped_mask": base64.b64encode(
+                (c_msk.astype(np.uint8) * 255).tobytes()
+            ).decode("ascii"),
+            "mola_lambert": diag_mod._to_u8_b64(m_lam, p_low=0.0, p_high=100.0),
+            "mola_elevation": diag_mod._to_u8_b64(m_elv, p_low=0.0, p_high=100.0),
+            "ctx_warped_grad": warped_mod._to_masked_u8_b64(c_grd, c_gmsk),
+            "ctx_warped_grad_mask": base64.b64encode(
+                (c_gmsk.astype(np.uint8) * 255).tobytes()
+            ).decode("ascii"),
+            "mola_lambert_grad": diag_mod._to_u8_b64(
+                m_grd, p_low=1.0, p_high=99.0
+            ),
+        },
+    }
+
+
 def _orientation_checks(
     ctx_layer: np.ndarray,
     mask: np.ndarray,
@@ -1021,7 +1093,7 @@ def _evaluate_single_scene(
             ctx_ell_cal, m_ell, lambert, max_shift=MAX_SHIFT_PX
         ),
         "spice_dem_cal_vs_lambert": warped_mod._masked_shift_surface(
-            ctx_dem_cal, m_dem, lambert, max_shift=MAX_SHIFT_PX
+            ctx_dem_cal, m_dem, lambert, max_shift=MAX_SHIFT_PX, include_grid=True
         ),
         "spice_ellipsoid_cal_hp_vs_lam_hp": warped_mod._masked_shift_surface(
             cal_ell_hp, m_ell_hp, lam_hp, max_shift=MAX_SHIFT_PX
@@ -1036,7 +1108,7 @@ def _evaluate_single_scene(
             cal_ell_grad, m_ell_g, lam_grad, max_shift=MAX_SHIFT_PX
         ),
         "spice_dem_cal_grad_vs_lam_grad": warped_mod._masked_shift_surface(
-            cal_dem_grad, m_dem_g, lam_grad, max_shift=MAX_SHIFT_PX
+            cal_dem_grad, m_dem_g, lam_grad, max_shift=MAX_SHIFT_PX, include_grid=True
         ),
     }
 
@@ -1096,10 +1168,17 @@ def _evaluate_single_scene(
                 "max": round(float(parallax_m.max()), 1),
             },
         },
+        "bounds_east_north": {
+            "south_lat_deg": round(float(lats_1d[0]), 4),
+            "north_lat_deg": round(float(lats_1d[-1]), 4),
+            "west_lon_deg": round(float(lons_1d[0]), 4),
+            "east_lon_deg": round(float(lons_1d[-1]), 4),
+        },
         "mola_patch_stats": {
             "grid_rows": n_rows,
             "grid_cols": n_cols,
             "radius_min_km": round(float(patch_km.min()), 3),
+            "radius_median_km": round(float(np.median(patch_km)), 3),
             "radius_max_km": round(float(patch_km.max()), 3),
             "relief_km": round(relief_km, 3),
             "low_topographic_relief_albedo_dominated": low_relief,
@@ -1112,6 +1191,15 @@ def _evaluate_single_scene(
         "comparisons": comparisons,
         "orientation_checks": ori_lam,
         "orientation_checks_grad": ori_grad,
+        "workbench_preview": _build_workbench_preview(
+            ctx_dem_cal=ctx_dem_cal,
+            m_dem=m_dem,
+            cal_dem_grad=cal_dem_grad,
+            m_dem_g=m_dem_g,
+            lambert=lambert,
+            lam_grad=lam_grad,
+            patch_km=patch_km,
+        ),
         "scene_checks": {
             "zero_shift_peak_local_contrast_metrics": zero_local_contrast,
             "zero_shift_peak_all_calibrated_metrics": zero_all_cal,

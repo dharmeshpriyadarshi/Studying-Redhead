@@ -608,3 +608,9 @@ def test_ctx_multiscene_alignment_audit_available_and_guards(client, api_root):
         },
     )
     assert client.get("/api/v1/audits/ctx_multiscene_alignment").status_code == 503
+
+def test_workbench_html_includes_multiscene_selector(client):
+    resp = client.get("/workbench")
+    assert resp.status_code == 200
+    assert 'id="select-scene"' in resp.text
+    assert 'value="ctx_multiscene_alignment"' in resp.text

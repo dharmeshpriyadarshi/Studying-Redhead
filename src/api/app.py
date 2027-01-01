@@ -46,9 +46,11 @@ AUDIT_FILES = {
     ),
     "ctx_mola_alignment": Path(
         "artifacts/ctx_ode/ctx_mola_alignment_diagnostic.json"
-    ),    "ctx_warped_alignment": Path(
+    ),
+    "ctx_warped_alignment": Path(
         "artifacts/ctx_ode/ctx_warped_alignment_audit.json"
-    ),    "ctx_multiscene_alignment": Path(
+    ),
+    "ctx_multiscene_alignment": Path(
         "artifacts/ctx_ode/ctx_multiscene_alignment_audit.json"
     ),
 }

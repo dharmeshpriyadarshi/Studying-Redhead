@@ -411,6 +411,39 @@ def test_end_to_end_four_scene_two_tile_three_mode_offline():
     assert s_sum2["detector_mode"]["sample_first_pixel"] == 1248
     assert s_sum2["detector_mode"]["dark_reference_mode"] == "skipped_zero_filled_dark_columns"
 
+    # Workbench preview & 17x17 shift grids present and bounded for every scene
+    for sc in result["scenes"]:
+        wp = sc["workbench_preview"]
+        assert 16 <= wp["rows"] <= mod.PREVIEW_MAX_DIM
+        assert 16 <= wp["cols"] <= mod.PREVIEW_MAX_DIM
+        assert set(wp["layers_u8_b64"].keys()) == {
+            "ctx_warped_cal",
+            "ctx_warped_mask",
+            "mola_lambert",
+            "mola_elevation",
+            "ctx_warped_grad",
+            "ctx_warped_grad_mask",
+            "mola_lambert_grad",
+        }
+        assert len(sc["comparisons"]["spice_dem_cal_vs_lambert"]["grid"]) == 17
+        assert len(sc["comparisons"]["spice_dem_cal_grad_vs_lam_grad"]["grid"]) == 17
+        assert "south_lat_deg" in sc["bounds_east_north"]
+
+    # Exercise downsampling branch directly (> PREVIEW_MAX_DIM)
+    big = np.linspace(0.0, 1.0, 300 * 60, dtype=np.float64).reshape(300, 60)
+    big_mask = np.ones((300, 60), dtype=bool)
+    big_wp = mod._build_workbench_preview(
+        ctx_dem_cal=big,
+        m_dem=big_mask,
+        cal_dem_grad=big,
+        m_dem_g=big_mask,
+        lambert=big,
+        lam_grad=big,
+        patch_km=3394.0 + big,
+        max_dim=150,
+    )
+    assert big_wp["rows"] == 150 and big_wp["cols"] == 30 and big_wp["stride_y"] == 2.0
+
     # Strict scientific restraint flags remain False
     for flag in (
         "ctx_mola_alignment_verified",

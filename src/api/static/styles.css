@@ -1777,3 +1777,14 @@ input[type="range"] {
   opacity: 0.45;
   cursor: not-allowed;
 }
+.wb-projection-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.wb-scene-select {
+  min-width: 240px;
+  max-width: 360px;
+}
