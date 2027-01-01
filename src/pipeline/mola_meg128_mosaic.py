@@ -54,6 +54,8 @@ PINNED_TILE_SHA256: dict[str, str] = {
     "megr44n000hb.img": getattr(dem_mod, "MOLA_IMG_SHA256", "") or "",
     "megr44n090hb.img": (
         "69ebfa850e8c1b96ae7840e7ec151e475fd8fbe9f319f0f2c16f4171d2d8626b"
+    ),    "megr88n090hb.img": (
+        "054b827ac8a8ebd5102fa546648f889b22027c2598c814b926866d2dfda7e418"
     ),
 }
 

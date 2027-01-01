@@ -3,7 +3,7 @@
 **Module:** `src/pipeline/mola_meg128_mosaic.py`
 **Regression Suite:** `tests/test_mola_meg128_mosaic.py` (100% offline synthetic)
 **Read-Only API Endpoint:** `GET /api/v1/audits/mola_mosaic_seam`
-**Staged Tiles Audited:** `megr44n000hb.img` (`0-44 deg N`, `0-90 deg E`) and `megr44n090hb.img` (`0-44 deg N`, `90-180 deg E`)
+**Staged Tiles Audited:** `megr44n000hb.img` (`0-44 deg N`, `0-90 deg E`), `megr44n090hb.img` (`0-44 deg N`, `90-180 deg E`), and `megr88n090hb.img` (`44-88 deg N`, `90-180 deg E`)
 
 ---
 
@@ -43,7 +43,17 @@ Running `write_mola_mosaic_seam_audit()` against the two SHA-256-verified NASA M
 
 ---
 
+
+### Authentic `44.0 deg N` Latitude Seam Results (`megr88n090hb.img` <-> `megr44n090hb.img`)
+
+Staging `megr88n090hb.img` (`129,761,280` B, SHA-256 `054b827a...`) unlocked our first authentic NASA **north-south latitude seam** check across `11,520` columns (`90-180 deg E`):
+
+- **Interior North mean step:** `4.8187 m`
+- **Cross-Seam `44.0 deg N` mean step:** **`4.7365 m`** (ratio **`0.9829`**, neighbor correlation **`0.999781`**, bilinear midpoint linearity **`4.547e-10 m`**)
+- **Interior South mean step:** `4.6040 m`
+---
+
 ## 4. Explicit Scientific Restraint & Remaining Scope
 
-- **Staged coverage:** Only `2` of the `16` canonical non-polar MEG128 tiles (`megr44n000hb.img` and `megr44n090hb.img`, sharing `1` longitude seam at `90.0 deg E`) have been empirically audited on authentic NASA rasters. Latitude seams (`0 deg` equator, `±44 deg`), prime-meridian wrap (`0/360 deg E`), and polar stereographic MOLA products (`|lat| >= 88 deg`) are verified on deterministic offline synthetic tiles only.
+- **Staged coverage:** `3` of the `16` canonical non-polar MEG128 tiles (`megr44n000hb.img`, `megr44n090hb.img`, and `megr88n090hb.img`, sharing `1` longitude seam at `90.0 deg E` and `1` latitude seam at `44.0 deg N`) have been empirically audited on authentic NASA rasters. Latitude seams (`0 deg` equator, `±44 deg`), prime-meridian wrap (`0/360 deg E`), and polar stereographic MOLA products (`|lat| >= 88 deg`) are verified on deterministic offline synthetic tiles only.
 - **Certification flags locked:** `global_mola_mosaic_certified = false` and `scientific_processing_approved = false`.

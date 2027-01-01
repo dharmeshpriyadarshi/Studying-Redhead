@@ -646,3 +646,33 @@ def test_mola_mosaic_seam_audit_endpoint_and_guards(tmp_path):
     wb = local_client.get("/workbench")
     assert wb.status_code == 200
     assert 'value="mola_mosaic_seam"' in wb.text
+
+def test_ctx_stereo_alignment_audit_endpoint_and_guards(tmp_path):
+    from fastapi.testclient import TestClient
+    from src.api.app import create_app
+
+    local_client = TestClient(create_app(project_root=tmp_path))
+    assert local_client.get("/api/v1/audits/ctx_stereo_alignment").status_code == 404
+
+    audit_path = tmp_path / "artifacts" / "ctx_ode" / "ctx_stereo_alignment_audit.json"
+    audit_path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "audit_kind": "mro_spice_ctx_stereo_alignment_audit",
+        "stereo_parallax_collapse_observed": True,
+        "native_scale_cross_orbit_subpixel_closed": False,
+        "scientific_processing_approved": False,
+    }
+    audit_path.write_text(json.dumps(payload), encoding="utf-8")
+    resp = local_client.get("/api/v1/audits/ctx_stereo_alignment")
+    assert resp.status_code == 200
+    assert resp.json()["scientific_processing_approved"] is False
+    assert resp.json()["data"]["stereo_parallax_collapse_observed"] is True
+
+    # Fail closed if approval flag is tampered to True
+    payload["scientific_processing_approved"] = True
+    audit_path.write_text(json.dumps(payload), encoding="utf-8")
+    assert local_client.get("/api/v1/audits/ctx_stereo_alignment").status_code == 503
+
+    wb = local_client.get("/workbench")
+    assert wb.status_code == 200
+    assert 'value="ctx_stereo_alignment"' in wb.text
